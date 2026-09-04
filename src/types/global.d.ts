@@ -3,6 +3,8 @@ export interface TextItem {
   content: string
   charCount: number
   timestamp: string
+  pinned?: boolean
+  pinnedAt?: string
 }
 
 export interface ImageItem {
@@ -11,6 +13,8 @@ export interface ImageItem {
   width: number
   height: number
   timestamp: string
+  pinned?: boolean
+  pinnedAt?: string
 }
 
 export interface ClipboardData {
@@ -24,6 +28,7 @@ export interface ElectronAPI {
   addImageItem: (dataUrl: string, width: number, height: number) => Promise<ImageItem>
   deleteTextItem: (id: string) => Promise<boolean>
   deleteImageItem: (id: string) => Promise<boolean>
+  togglePinItem: (type: 'text' | 'image', id: string) => Promise<{ success: boolean; error?: string; item?: TextItem | ImageItem }>
   clearAll: () => Promise<boolean>
   copyToClipboard: (type: 'text' | 'image', content: string) => Promise<boolean>
   onClipboardText: (callback: (text: string) => void) => () => void

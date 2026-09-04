@@ -1,6 +1,7 @@
-import { useState, useMemo, memo, useCallback, useEffect } from 'react'
+import { useState, useMemo, memo, useCallback, useEffect, Fragment } from 'react'
 import { TextItem as TextItemType } from '../types'
 import { formatTime } from '../utils/time'
+import { buildHighlightSegments } from '../utils/highlight'
 
 interface TextItemProps {
   item: TextItemType
@@ -8,9 +9,12 @@ interface TextItemProps {
   onSelect: (id: string) => void
   onCopy: (item: TextItemType) => void
   onDelete: (id: string) => void
+  onTogglePin: (id: string) => void
+  canPin: boolean
+  searchQuery?: string
 }
 
-function TextItem({ item, isSelected, onSelect, onCopy, onDelete }: TextItemProps) {
+function TextItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, canPin, searchQuery = '' }: TextItemProps) {
   const [copied, setCopied] = useState(false)
   const [highlightedHtml, setHighlightedHtml] = useState<string | null>(null)
 
@@ -49,6 +53,11 @@ function TextItem({ item, isSelected, onSelect, onCopy, onDelete }: TextItemProp
     onDelete(item.id)
   }, [onDelete, item.id])
 
+  const handlePinClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation()
+    onTogglePin(item.id)
+  }, [onTogglePin, item.id])
+
   // 监听键盘回车触发的复制事件，同步复制按钮状态
   useEffect(() => {
     const handleCopied = (e: Event) => {
@@ -61,6 +70,8 @@ function TextItem({ item, isSelected, onSelect, onCopy, onDelete }: TextItemProp
     return () => window.removeEventListener('item-copied', handleCopied)
   }, [item.id])
 
+  const isPinned = item.pinned === true
+  const pinDisabled = !isPinned && !canPin
   return (
     <div
       onClick={() => onSelect(item.id)}
@@ -68,7 +79,9 @@ function TextItem({ item, isSelected, onSelect, onCopy, onDelete }: TextItemProp
       className={`p-3 bg-white dark:bg-gray-800 rounded-lg border transition-all cursor-pointer animate-fade-in ${
         isSelected
           ? 'border-indigo-500 shadow-md'
-          : 'border-transparent hover:border-gray-200 dark:hover:border-gray-600 hover:shadow-sm'
+          : isPinned
+            ? 'border-amber-300 dark:border-amber-600/60 shadow-sm'
+            : 'border-transparent hover:border-gray-200 dark:hover:border-gray-600 hover:shadow-sm'
       }`}
     >
       {isCode && highlightedHtml ? (
@@ -77,7 +90,18 @@ function TextItem({ item, isSelected, onSelect, onCopy, onDelete }: TextItemProp
         </pre>
       ) : (
         <div className="text-sm text-gray-800 dark:text-gray-200 max-h-32 overflow-y-auto whitespace-pre-wrap break-words">
-          {previewContent}
+          {buildHighlightSegments(previewContent, searchQuery).map((seg, i) =>
+            seg.match ? (
+              <mark
+                key={i}
+                className="bg-yellow-200 dark:bg-yellow-500/40 text-gray-900 dark:text-gray-100 rounded px-0.5"
+              >
+                {seg.text}
+              </mark>
+            ) : (
+              <Fragment key={i}>{seg.text}</Fragment>
+            )
+          )}
         </div>
       )}
 
@@ -107,6 +131,30 @@ function TextItem({ item, isSelected, onSelect, onCopy, onDelete }: TextItemProp
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
               </svg>
             )}
+          </button>
+          <button
+            onClick={handlePinClick}
+            disabled={pinDisabled}
+            className={`p-1.5 rounded transition-colors ${
+              isPinned
+                ? 'text-amber-500 bg-amber-50 dark:bg-amber-900/20 hover:text-amber-600'
+                : pinDisabled
+                  ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
+                  : 'text-gray-400 dark:text-gray-500 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20'
+            }`}
+            title={
+              isPinned
+                ? '取消置顶'
+                : pinDisabled
+                  ? '已达置顶上限 (3个)'
+                  : '置顶'
+            }
+            aria-label={isPinned ? '取消置顶' : '置顶'}
+            aria-pressed={isPinned}
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill={isPinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+              <path d="M12 2L15 8.5L22 9.3L17 14.1L18.2 21L12 17.8L5.8 21L7 14.1L2 9.3L9 8.5L12 2Z"/>
+            </svg>
           </button>
           <button
             onClick={handleDeleteClick}

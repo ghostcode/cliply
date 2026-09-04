@@ -5,6 +5,8 @@ export interface TextItem {
   content: string
   charCount: number
   timestamp: string
+  pinned?: boolean
+  pinnedAt?: string
 }
 
 export interface ImageItem {
@@ -13,6 +15,8 @@ export interface ImageItem {
   width: number
   height: number
   timestamp: string
+  pinned?: boolean
+  pinnedAt?: string
 }
 
 export interface ClipboardData {
@@ -27,6 +31,8 @@ const electronAPI = {
     ipcRenderer.invoke('add-image-item', dataUrl, width, height),
   deleteTextItem: (id: string): Promise<boolean> => ipcRenderer.invoke('delete-text-item', id),
   deleteImageItem: (id: string): Promise<boolean> => ipcRenderer.invoke('delete-image-item', id),
+  togglePinItem: (type: 'text' | 'image', id: string): Promise<{ success: boolean; error?: string; item?: any }> =>
+    ipcRenderer.invoke('toggle-pin-item', type, id),
   clearAll: (): Promise<boolean> => ipcRenderer.invoke('clear-all'),
   copyToClipboard: (type: 'text' | 'image', content: string): Promise<boolean> =>
     ipcRenderer.invoke('copy-to-clipboard', type, content),

@@ -9,9 +9,11 @@ interface ImageItemProps {
   onSelect: (id: string) => void
   onCopy: (item: ImageItemType) => void
   onDelete: (id: string) => void
+  onTogglePin: (id: string) => void
+  canPin: boolean
 }
 
-function ImageItem({ item, isSelected, onSelect, onCopy, onDelete }: ImageItemProps) {
+function ImageItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, canPin }: ImageItemProps) {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -39,6 +41,11 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete }: ImageItemPr
     onDelete(item.id)
   }, [onDelete, item.id])
 
+  const handlePinClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation()
+    onTogglePin(item.id)
+  }, [onTogglePin, item.id])
+
   // 监听键盘回车触发的复制事件，同步复制按钮状态
   useEffect(() => {
     const handleCopied = (e: Event) => {
@@ -51,6 +58,8 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete }: ImageItemPr
     return () => window.removeEventListener('item-copied', handleCopied)
   }, [item.id])
 
+  const isPinned = item.pinned === true
+  const pinDisabled = !isPinned && !canPin
   return (
     <>
       <div
@@ -58,7 +67,9 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete }: ImageItemPr
         className={`bg-white rounded-lg border overflow-hidden transition-all cursor-pointer animate-fade-in ${
           isSelected
             ? 'border-indigo-500 shadow-md'
-            : 'border-transparent hover:border-gray-200 hover:shadow-sm'
+            : isPinned
+              ? 'border-amber-300 shadow-sm'
+              : 'border-transparent hover:border-gray-200 hover:shadow-sm'
         }`}
       >
         <div onClick={() => onSelect(item.id)} className="p-2 pb-0">
@@ -112,6 +123,30 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete }: ImageItemPr
                   <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                 </svg>
               )}
+            </button>
+            <button
+              onClick={handlePinClick}
+              disabled={pinDisabled}
+              className={`p-1 rounded transition-colors ${
+                isPinned
+                  ? 'text-amber-500 bg-amber-50 hover:text-amber-600'
+                  : pinDisabled
+                    ? 'text-gray-300 cursor-not-allowed'
+                    : 'text-gray-400 hover:text-amber-500 hover:bg-amber-50'
+              }`}
+              title={
+                isPinned
+                  ? '取消置顶'
+                  : pinDisabled
+                    ? '已达置顶上限 (3个)'
+                    : '置顶'
+              }
+              aria-label={isPinned ? '取消置顶' : '置顶'}
+              aria-pressed={isPinned}
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill={isPinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+                <path d="M12 2L15 8.5L22 9.3L17 14.1L18.2 21L12 17.8L5.8 21L7 14.1L2 9.3L9 8.5L12 2Z"/>
+              </svg>
             </button>
             <button
               onClick={handleDeleteClick}

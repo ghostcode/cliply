@@ -8,7 +8,9 @@ import ImageItemCard from './components/ImageItem'
 import EmptyState from './components/EmptyState'
 import StatusBar from './components/StatusBar'
 import SettingsPage from './components/SettingsPage'
-import { TabType, TextItem, ImageItem } from './types'
+import SearchBar from './components/SearchBar'
+import { TabType, TextItem, ImageItem, MAX_PINNED_PER_TYPE } from './types'
+import { matchesQuery } from './utils/highlight'
 
 type ItemData = (TextItem & { type: 'text' }) | (ImageItem & { type: 'image' })
 
@@ -75,6 +77,8 @@ function App() {
   const [toast, setToast] = useState<string | null>(null)
   const [isMonitoring, setIsMonitoring] = useState(true)
   const [currentView, setCurrentView] = useState<'home' | 'settings'>('home')
+  const [searchQuery, setSearchQuery] = useState('')
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const [alwaysOnTop, setAlwaysOnTop] = useState(false)
   const [isDarkMode, setIsDarkMode] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
@@ -105,13 +109,24 @@ function App() {
     setTimeout(() => setToast(null), 2000)
   }, [])
 
-  // 合并所有项目并按时间排序
+  // 合并所有项目并按"置顶优先 + 时间倒序"排序
   const allItems = useMemo(() => {
     const merged = [
       ...textItems.map(item => ({ ...item, type: 'text' as const })),
       ...imageItems.map(item => ({ ...item, type: 'image' as const }))
     ]
-    return merged.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    return merged.sort((a, b) => {
+      const ap = a.pinned === true
+      const bp = b.pinned === true
+      if (ap !== bp) return ap ? -1 : 1
+      // 置顶项之间按 pinnedAt 倒序（最近置顶的在前），非置顶按 timestamp 倒序
+      if (ap && bp) {
+        const at = a.pinnedAt ? new Date(a.pinnedAt).getTime() : 0
+        const bt = b.pinnedAt ? new Date(b.pinnedAt).getTime() : 0
+        return bt - at
+      }
+      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    })
   }, [textItems, imageItems])
 
   const loadData = useCallback(async () => {
@@ -183,11 +198,62 @@ function App() {
     }
   }, [showToast])
 
-  // 根据当前标签筛选项目
+  // 切换文本项置顶状态
+  const handleTogglePinText = useCallback(async (id: string) => {
+    if (!window.electronAPI) return
+    const result = await window.electronAPI.togglePinItem('text', id)
+    if (!result.success) {
+      if (result.error === 'pin-limit') {
+        showToast(`置顶已达上限 (${MAX_PINNED_PER_TYPE}个)`)
+      } else {
+        showToast('置顶失败')
+      }
+      return
+    }
+    setTextItems(prev => prev.map(item => item.id === id ? { ...item, ...(result.item as TextItem) } : item))
+  }, [showToast])
+
+  // 切换图片项置顶状态
+  const handleTogglePinImage = useCallback(async (id: string) => {
+    if (!window.electronAPI) return
+    const result = await window.electronAPI.togglePinItem('image', id)
+    if (!result.success) {
+      if (result.error === 'pin-limit') {
+        showToast(`置顶已达上限 (${MAX_PINNED_PER_TYPE}个)`)
+      } else {
+        showToast('置顶失败')
+      }
+      return
+    }
+    setImageItems(prev => prev.map(item => item.id === id ? { ...item, ...(result.item as ImageItem) } : item))
+  }, [showToast])
+
+  // 计算当前已置顶数量（用于禁用置顶按钮）
+  const textPinnedCount = useMemo(
+    () => textItems.filter(item => item.pinned === true).length,
+    [textItems]
+  )
+  const imagePinnedCount = useMemo(
+    () => imageItems.filter(item => item.pinned === true).length,
+    [imageItems]
+  )
+  const canPinText = textPinnedCount < MAX_PINNED_PER_TYPE
+  const canPinImage = imagePinnedCount < MAX_PINNED_PER_TYPE
+
+  // 根据当前标签与搜索词筛选项目
   const displayItems = useMemo(() => {
-    if (activeTab === 'all') return allItems
-    return allItems.filter(item => item.type === activeTab)
-  }, [activeTab, allItems])
+    const base = activeTab === 'all' ? allItems : allItems.filter(item => item.type === activeTab)
+    const trimmed = searchQuery.trim()
+    if (!trimmed) return base
+    // 搜索激活时仅展示匹配文本，图片不展示
+    return base.filter(item => item.type === 'text' && matchesQuery(item.content, trimmed))
+  }, [activeTab, allItems, searchQuery])
+
+  // 搜索结果匹配数（仅当搜索词非空时返回有效值）
+  const searchMatchCount = useMemo(() => {
+    if (!searchQuery.trim()) return null
+    return displayItems.filter(item => item.type === 'text').length
+  }, [displayItems, searchQuery])
 
   // 加载数据并监听粘贴板
   useEffect(() => {
@@ -198,7 +264,16 @@ function App() {
         window.electronAPI.addTextItem(text).then(savedItem => {
           setTextItems(prev => {
             const filtered = prev.filter(item => item.content !== text)
-            return [{ ...savedItem, type: 'text' as const }, ...filtered].slice(0, 100)
+            const next = [{ ...savedItem, type: 'text' as const }, ...filtered]
+            // 限制最多 100 项，但保留全部置顶项
+            if (next.length <= 100) return next
+            const pinned: typeof next = []
+            const normal: typeof next = []
+            for (const it of next) {
+              ;(it.pinned === true ? pinned : normal).push(it)
+            }
+            const keepNormal = Math.max(0, 100 - pinned.length)
+            return [...pinned, ...normal.slice(0, keepNormal)]
           })
           showToast('文本已保存')
         })
@@ -208,7 +283,17 @@ function App() {
         const img = new Image()
         img.onload = () => {
           window.electronAPI.addImageItem(dataUrl, img.width, img.height).then(savedItem => {
-            setImageItems(prev => [{ ...savedItem, type: 'image' as const }, ...prev].slice(0, 100))
+            setImageItems(prev => {
+              const next = [{ ...savedItem, type: 'image' as const }, ...prev]
+              if (next.length <= 100) return next
+              const pinned: typeof next = []
+              const normal: typeof next = []
+              for (const it of next) {
+                ;(it.pinned === true ? pinned : normal).push(it)
+              }
+              const keepNormal = Math.max(0, 100 - pinned.length)
+              return [...pinned, ...normal.slice(0, keepNormal)]
+            })
             showToast('图片已保存')
           })
         }
@@ -227,6 +312,19 @@ function App() {
     const handleKeyDown = (e: KeyboardEvent) => {
       // 只在主页视图响应快捷键
       if (currentView !== 'home') return
+
+      // 搜索框聚焦时：仅 Esc 与清空按钮交互逻辑（由 SearchBar 内部处理），其余按键透传
+      const isSearchFocused = document.activeElement === searchInputRef.current
+
+      // 全局快捷键：Ctrl/Cmd + F 聚焦到搜索框
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
+        e.preventDefault()
+        searchInputRef.current?.focus()
+        searchInputRef.current?.select()
+        return
+      }
+
+      if (isSearchFocused) return
 
       const tabs: TabType[] = ['all', 'text', 'image']
       const currentTabIndex = tabs.indexOf(activeTab)
@@ -305,7 +403,7 @@ function App() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedId, displayItems, activeTab, currentView, handleTabChange, handleCopyText, handleCopyImage, handleDeleteText, handleDeleteImage, setSelectedId])
+  }, [selectedId, displayItems, activeTab, currentView, handleTabChange, handleCopyText, handleCopyImage, handleDeleteText, handleDeleteImage, setSelectedId, searchQuery])
 
   // Tab 切换时保存/恢复滚动位置
   useEffect(() => {
@@ -345,9 +443,27 @@ function App() {
 
           <TabBar activeTab={activeTab} onTabChange={handleTabChange} counts={{ all: allItems.length, text: textItems.length, image: imageItems.length }} />
 
+          <SearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            onClear={() => setSearchQuery('')}
+            inputRef={searchInputRef}
+          />
+
           <main ref={mainRef} className="flex-1 overflow-y-auto p-3">
             {displayItems.length === 0 ? (
-              <EmptyState type={activeTab === 'all' ? 'text' : activeTab} />
+              searchQuery.trim() ? (
+                <div className="flex flex-col items-center justify-center h-full text-center py-12">
+                  <svg className="w-16 h-16 text-gray-300 dark:text-gray-600 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">没有匹配 "{searchQuery.trim()}" 的结果</p>
+                  <p className="text-gray-400 dark:text-gray-500 text-xs mt-1">试试其他关键词，或清空搜索</p>
+                </div>
+              ) : (
+                <EmptyState type={activeTab === 'all' ? 'text' : activeTab} />
+              )
             ) : activeTab === 'text' ? (
               <div className="space-y-2">
                 {displayItems.map(item => (
@@ -358,6 +474,9 @@ function App() {
                     onSelect={setSelectedId}
                     onCopy={handleCopyText}
                     onDelete={handleDeleteText}
+                    onTogglePin={handleTogglePinText}
+                    canPin={canPinText}
+                    searchQuery={searchQuery}
                   />
                 ))}
               </div>
@@ -371,6 +490,8 @@ function App() {
                     onSelect={setSelectedId}
                     onCopy={handleCopyImage}
                     onDelete={handleDeleteImage}
+                    onTogglePin={handleTogglePinImage}
+                    canPin={canPinImage}
                   />
                 ))}
               </div>
@@ -386,6 +507,9 @@ function App() {
                       onSelect={setSelectedId}
                       onCopy={handleCopyText}
                       onDelete={handleDeleteText}
+                      onTogglePin={handleTogglePinText}
+                      canPin={canPinText}
+                      searchQuery={searchQuery}
                     />
                   ) : (
                     <ImageItemCard
@@ -395,6 +519,8 @@ function App() {
                       onSelect={setSelectedId}
                       onCopy={handleCopyImage}
                       onDelete={handleDeleteImage}
+                      onTogglePin={handleTogglePinImage}
+                      canPin={canPinImage}
                     />
                   )
                 ))}
@@ -409,6 +535,9 @@ function App() {
             imageCount={imageItems.length}
             activeTab={activeTab}
             isMonitoring={isMonitoring}
+            textPinnedCount={textPinnedCount}
+            imagePinnedCount={imagePinnedCount}
+            searchMatchCount={searchMatchCount}
           />
 
           {toast && (

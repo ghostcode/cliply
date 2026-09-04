@@ -49,7 +49,7 @@
     "appId": "com.clipboard.manager",
     "productName": "ClipBoard Manager",
     "directories": {
-      "output": "release"
+      "output": "release-v2"
     },
     "files": [
       "dist/**/*",

@@ -29,7 +29,41 @@ let lastTextContent = ''
 let lastImageHash = ''
 let currentShortcut = ''
 
+// 单实例锁：禁止应用多开
+const hasSingleInstanceLock = app.requestSingleInstanceLock()
+
+if (!hasSingleInstanceLock) {
+  log.info('检测到已有实例正在运行，当前实例退出')
+  app.quit()
+} else {
+  // 当第二个实例试图启动时，聚焦并唤醒已有窗口
+  app.on('second-instance', () => {
+    log.info('检测到第二个实例启动，聚焦到已有窗口')
+    showWindow()
+  })
+}
+
 const VITE_DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
+
+// 唤出窗口（兼容最小化状态：先 restore 再 show）
+function showWindow() {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  if (!mainWindow.isVisible()) mainWindow.show()
+  mainWindow.focus()
+}
+
+// 切换显示/隐藏（托盘与快捷键共用）
+function toggleWindow() {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) {
+    showWindow()
+  } else if (mainWindow.isVisible()) {
+    mainWindow.hide()
+  } else {
+    showWindow()
+  }
+}
 
 function createWindow() {
   const winIconPath = VITE_DEV_SERVER_URL
@@ -67,11 +101,7 @@ function createWindow() {
     log.info('主窗口已显示')
   })
 
-  // 最小化到托盘
-  mainWindow.on('minimize', (event: Event) => {
-    event.preventDefault()
-    mainWindow?.hide()
-  })
+  // 点击最小化按钮时不拦截，让其真正最小化到任务栏（任务栏保留图标与横线）
 
   mainWindow.on('close', (event) => {
     if (!app.isQuitting) {
@@ -115,8 +145,7 @@ function createTray() {
     {
       label: '显示窗口',
       click: () => {
-        mainWindow?.show()
-        mainWindow?.focus()
+        showWindow()
       }
     },
     { type: 'separator' },
@@ -133,12 +162,7 @@ function createTray() {
   tray.setContextMenu(contextMenu)
 
   tray.on('click', () => {
-    if (mainWindow?.isVisible()) {
-      mainWindow.hide()
-    } else {
-      mainWindow?.show()
-      mainWindow?.focus()
-    }
+    toggleWindow()
   })
 
   log.info('托盘创建完成')
@@ -206,12 +230,7 @@ function registerShortcuts() {
   currentShortcut = shortcut
 
   globalShortcut.register(shortcut, () => {
-    if (mainWindow?.isVisible()) {
-      mainWindow.hide()
-    } else {
-      mainWindow?.show()
-      mainWindow?.focus()
-    }
+    toggleWindow()
   })
 
   log.info('快捷键注册完成:', shortcut)
@@ -223,12 +242,7 @@ function updateShortcut(newShortcut: string) {
   currentShortcut = normalized
 
   globalShortcut.register(normalized, () => {
-    if (mainWindow?.isVisible()) {
-      mainWindow.hide()
-    } else {
-      mainWindow?.show()
-      mainWindow?.focus()
-    }
+    toggleWindow()
   })
 
   store.set('settings.shortcut', newShortcut)
@@ -249,18 +263,31 @@ ipcMain.handle('add-text-item', (_, content: string) => {
     id: Date.now().toString(),
     content,
     timestamp: new Date().toISOString(),
-    charCount: content.length
+    charCount: content.length,
+    pinned: false,
+    pinnedAt: undefined
   }
 
   const existingIndex = items.findIndex(item => item.content === content)
   if (existingIndex !== -1) {
+    // 保留原记录的置顶状态
+    newItem.pinned = items[existingIndex].pinned === true
+    newItem.pinnedAt = items[existingIndex].pinnedAt
     items.splice(existingIndex, 1)
   }
 
   items.unshift(newItem)
 
-  if (items.length > 100) {
-    items.pop()
+  // 仅当非置顶项超过 100 时才淘汰，避免置顶项被弹出
+  while (items.length > 100) {
+    const lastUnpinnedIndex = (() => {
+      for (let i = items.length - 1; i >= 0; i--) {
+        if (!items[i].pinned) return i
+      }
+      return -1
+    })()
+    if (lastUnpinnedIndex === -1) break
+    items.splice(lastUnpinnedIndex, 1)
   }
 
   store.set('textItems', items)
@@ -274,13 +301,23 @@ ipcMain.handle('add-image-item', (_, dataUrl: string, width: number, height: num
     dataUrl,
     timestamp: new Date().toISOString(),
     width,
-    height
+    height,
+    pinned: false,
+    pinnedAt: undefined
   }
 
   items.unshift(newItem)
 
-  if (items.length > 100) {
-    items.pop()
+  // 仅当非置顶项超过 100 时才淘汰，避免置顶项被弹出
+  while (items.length > 100) {
+    const lastUnpinnedIndex = (() => {
+      for (let i = items.length - 1; i >= 0; i--) {
+        if (!items[i].pinned) return i
+      }
+      return -1
+    })()
+    if (lastUnpinnedIndex === -1) break
+    items.splice(lastUnpinnedIndex, 1)
   }
 
   store.set('imageItems', items)
@@ -299,6 +336,32 @@ ipcMain.handle('delete-image-item', (_, id: string) => {
   const filtered = items.filter(item => item.id !== id)
   store.set('imageItems', filtered)
   return true
+})
+
+ipcMain.handle('toggle-pin-item', (_, type: 'text' | 'image', id: string) => {
+  const key = type === 'text' ? 'textItems' : 'imageItems'
+  const items = store.get(key, []) as any[]
+  const idx = items.findIndex(item => item.id === id)
+  if (idx === -1) {
+    return { success: false, error: 'item-not-found' as const }
+  }
+
+  // 统计当前已置顶数量（排除自身）
+  const currentPinnedCount = items.filter(item => item.pinned && item.id !== id).length
+  const willPin = !items[idx].pinned
+
+  if (willPin && currentPinnedCount >= 3) {
+    return { success: false, error: 'pin-limit' as const }
+  }
+
+  items[idx] = {
+    ...items[idx],
+    pinned: willPin,
+    pinnedAt: willPin ? new Date().toISOString() : undefined
+  }
+
+  store.set(key, items)
+  return { success: true as const, item: items[idx] }
 })
 
 ipcMain.handle('clear-all', () => {
@@ -325,7 +388,8 @@ ipcMain.handle('copy-to-clipboard', (_, type: 'text' | 'image', content: string)
 })
 
 ipcMain.handle('window-minimize', () => {
-  mainWindow?.hide()
+  // 真正最小化：任务栏保留图标与横线，点击任务栏可还原
+  mainWindow?.minimize()
   return true
 })
 
@@ -381,6 +445,9 @@ declare module 'electron' {
 }
 
 app.whenReady().then(() => {
+  // 未取得单实例锁时不进行任何初始化
+  if (!hasSingleInstanceLock) return
+
   log.info('应用准备就绪')
   createWindow()
   createTray()
