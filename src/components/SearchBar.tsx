@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from 'react'
+import { useI18n } from '../i18n'
 
 interface SearchBarProps {
   value: string
@@ -8,7 +9,8 @@ interface SearchBarProps {
   placeholder?: string
 }
 
-function SearchBar({ value, onChange, onClear, inputRef, placeholder = '搜索文本...' }: SearchBarProps) {
+function SearchBar({ value, onChange, onClear, inputRef, placeholder }: SearchBarProps) {
+  const { t } = useI18n()
   const localRef = useRef<HTMLInputElement>(null)
   const ref = inputRef ?? localRef
 
@@ -49,15 +51,15 @@ function SearchBar({ value, onChange, onClear, inputRef, placeholder = '搜索�
               ;(e.target as HTMLInputElement).blur()
             }
           }}
-          placeholder={placeholder}
-          aria-label="搜索文本"
+          placeholder={placeholder ?? t('searchPlaceholder')}
+          aria-label={t('searchAria')}
           className="w-full pl-8 pr-8 py-1.5 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md text-gray-800 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
         />
         {value && (
           <button
             type="button"
             onClick={onClear}
-            aria-label="清空搜索"
+            aria-label={t('clearSearch')}
             className="absolute right-2 w-5 h-5 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded transition-colors"
           >
             <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

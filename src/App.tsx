@@ -11,6 +11,7 @@ import SettingsPage from './components/SettingsPage'
 import SearchBar from './components/SearchBar'
 import { TabType, TextItem, ImageItem, MAX_PINNED_PER_TYPE } from './types'
 import { matchesQuery } from './utils/highlight'
+import { useI18n } from './i18n'
 
 type ItemData = (TextItem & { type: 'text' }) | (ImageItem & { type: 'image' })
 
@@ -20,6 +21,7 @@ function BackToTopButton({ mainRef, activeTab, scrollPositions }: {
   scrollPositions: React.MutableRefObject<Record<TabType, number>>
 }) {
   const [show, setShow] = useState(false)
+  const { t } = useI18n()
 
   useEffect(() => {
     const el = mainRef.current
@@ -41,7 +43,7 @@ function BackToTopButton({ mainRef, activeTab, scrollPositions }: {
         }
       }}
       className="absolute bottom-14 right-4 z-40 w-9 h-9 flex items-center justify-center rounded-full bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 shadow-lg border border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-      title="回到顶部"
+      title={t('backToTop')}
     >
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M18 15l-6-6-6 6" />
@@ -51,6 +53,7 @@ function BackToTopButton({ mainRef, activeTab, scrollPositions }: {
 }
 
 function App() {
+  const { t } = useI18n()
   const [activeTab, setActiveTab] = useState<TabType>('all')
   const [textItems, setTextItems] = useState<TextItem[]>([])
   const [imageItems, setImageItems] = useState<ImageItem[]>([])
@@ -177,26 +180,26 @@ function App() {
     if (window.electronAPI) {
       await window.electronAPI.deleteTextItem(id)
       setTextItems(prev => prev.filter(item => item.id !== id))
-      showToast('已删除')
+      showToast(t('toastDeleted'))
     }
-  }, [showToast])
+  }, [showToast, t])
 
   const handleDeleteImage = useCallback(async (id: string) => {
     if (window.electronAPI) {
       await window.electronAPI.deleteImageItem(id)
       setImageItems(prev => prev.filter(item => item.id !== id))
-      showToast('已删除')
+      showToast(t('toastDeleted'))
     }
-  }, [showToast])
+  }, [showToast, t])
 
   const handleClearAll = useCallback(async () => {
     if (window.electronAPI) {
       await window.electronAPI.clearAll()
       setTextItems([])
       setImageItems([])
-      showToast('已清空全部')
+      showToast(t('toastCleared'))
     }
-  }, [showToast])
+  }, [showToast, t])
 
   // 切换文本项置顶状态
   const handleTogglePinText = useCallback(async (id: string) => {
@@ -204,14 +207,14 @@ function App() {
     const result = await window.electronAPI.togglePinItem('text', id)
     if (!result.success) {
       if (result.error === 'pin-limit') {
-        showToast(`置顶已达上限 (${MAX_PINNED_PER_TYPE}个)`)
+        showToast(t('toastPinLimit', { max: MAX_PINNED_PER_TYPE }))
       } else {
-        showToast('置顶失败')
+        showToast(t('toastPinFailed'))
       }
       return
     }
     setTextItems(prev => prev.map(item => item.id === id ? { ...item, ...(result.item as TextItem) } : item))
-  }, [showToast])
+  }, [showToast, t])
 
   // 切换图片项置顶状态
   const handleTogglePinImage = useCallback(async (id: string) => {
@@ -219,14 +222,14 @@ function App() {
     const result = await window.electronAPI.togglePinItem('image', id)
     if (!result.success) {
       if (result.error === 'pin-limit') {
-        showToast(`置顶已达上限 (${MAX_PINNED_PER_TYPE}个)`)
+        showToast(t('toastPinLimit', { max: MAX_PINNED_PER_TYPE }))
       } else {
-        showToast('置顶失败')
+        showToast(t('toastPinFailed'))
       }
       return
     }
     setImageItems(prev => prev.map(item => item.id === id ? { ...item, ...(result.item as ImageItem) } : item))
-  }, [showToast])
+  }, [showToast, t])
 
   // 计算当前已置顶数量（用于禁用置顶按钮）
   const textPinnedCount = useMemo(
@@ -275,7 +278,7 @@ function App() {
             const keepNormal = Math.max(0, 100 - pinned.length)
             return [...pinned, ...normal.slice(0, keepNormal)]
           })
-          showToast('文本已保存')
+          showToast(t('toastTextSaved'))
         })
       })
 
@@ -294,7 +297,7 @@ function App() {
               const keepNormal = Math.max(0, 100 - pinned.length)
               return [...pinned, ...normal.slice(0, keepNormal)]
             })
-            showToast('图片已保存')
+            showToast(t('toastImageSaved'))
           })
         }
         img.src = dataUrl
@@ -305,7 +308,7 @@ function App() {
         unsubImage()
       }
     }
-  }, [showToast, loadData])
+  }, [showToast, loadData, t])
 
   // 键盘快捷键
   useEffect(() => {
@@ -458,8 +461,8 @@ function App() {
                     <circle cx="11" cy="11" r="7" />
                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
                   </svg>
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">没有匹配 "{searchQuery.trim()}" 的结果</p>
-                  <p className="text-gray-400 dark:text-gray-500 text-xs mt-1">试试其他关键词，或清空搜索</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">{t('noResults', { query: searchQuery.trim() })}</p>
+                  <p className="text-gray-400 dark:text-gray-500 text-xs mt-1">{t('noResultsHint')}</p>
                 </div>
               ) : (
                 <EmptyState type={activeTab === 'all' ? 'text' : activeTab} />

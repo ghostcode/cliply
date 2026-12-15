@@ -2,6 +2,7 @@ import { useState, useMemo, memo, useCallback, useEffect, Fragment } from 'react
 import { TextItem as TextItemType } from '../types'
 import { formatTime } from '../utils/time'
 import { buildHighlightSegments } from '../utils/highlight'
+import { useI18n } from '../i18n'
 
 interface TextItemProps {
   item: TextItemType
@@ -17,6 +18,7 @@ interface TextItemProps {
 function TextItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, canPin, searchQuery = '' }: TextItemProps) {
   const [copied, setCopied] = useState(false)
   const [highlightedHtml, setHighlightedHtml] = useState<string | null>(null)
+  const { t, lang } = useI18n()
 
   const { isCode, previewContent } = useMemo(() => {
     const isCode = /[`{}()\[\];]/.test(item.content) || item.content.includes('\n')
@@ -107,8 +109,8 @@ function TextItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, c
 
       <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
         <div className="flex items-center gap-3 text-xs text-gray-400 dark:text-gray-500">
-          <span>{formatTime(item.timestamp)}</span>
-          <span>{item.charCount} 字符</span>
+          <span>{formatTime(item.timestamp, lang)}</span>
+          <span>{t('chars', { n: item.charCount })}</span>
         </div>
 
         <div className="flex items-center gap-1">
@@ -119,7 +121,7 @@ function TextItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, c
                 ? 'text-green-600 bg-green-50 dark:bg-green-900/20'
                 : 'text-gray-400 dark:text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20'
             }`}
-            title={copied ? '已复制' : '复制'}
+            title={copied ? t('copied') : t('copy')}
           >
             {copied ? (
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
@@ -144,12 +146,12 @@ function TextItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, c
             }`}
             title={
               isPinned
-                ? '取消置顶'
+                ? t('unpin')
                 : pinDisabled
-                  ? '已达置顶上限 (3个)'
-                  : '置顶'
+                  ? t('pinLimitTitle', { max: 3 })
+                  : t('pin')
             }
-            aria-label={isPinned ? '取消置顶' : '置顶'}
+            aria-label={isPinned ? t('unpin') : t('pin')}
             aria-pressed={isPinned}
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill={isPinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
@@ -159,7 +161,7 @@ function TextItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, c
           <button
             onClick={handleDeleteClick}
             className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
-            title="删除"
+            title={t('delete')}
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <polyline points="3,6 5,6 21,6"/>

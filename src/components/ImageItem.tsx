@@ -2,6 +2,7 @@ import { useState, memo, useCallback, useEffect } from 'react'
 import { ImageItem as ImageItemType } from '../types'
 import ImagePreviewModal from './ImagePreviewModal'
 import { formatTime } from '../utils/time'
+import { useI18n } from '../i18n'
 
 interface ImageItemProps {
   item: ImageItemType
@@ -16,6 +17,7 @@ interface ImageItemProps {
 function ImageItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, canPin }: ImageItemProps) {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const { t, lang } = useI18n()
 
   const handleImageClick = useCallback((e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('button')) {
@@ -76,11 +78,11 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, 
           <div
             className="aspect-video bg-gray-100 flex items-center justify-center overflow-hidden rounded"
             onClick={handleImageClick}
-            title="点击预览图片"
+            title={t('clickPreview')}
           >
             <img
               src={item.dataUrl}
-              alt="粘贴图片"
+              alt={t('pastedImage')}
               loading="lazy"
               className="max-w-full max-h-full object-contain hover:scale-105 transition-transform duration-200"
             />
@@ -89,7 +91,7 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, 
 
         <div className="p-2" onClick={() => onSelect(item.id)}>
           <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-            <span>{formatTime(item.timestamp)}</span>
+            <span>{formatTime(item.timestamp, lang)}</span>
             <span>{item.width}×{item.height}</span>
           </div>
 
@@ -97,7 +99,7 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, 
             <button
               onClick={handlePreview}
               className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
-              title="预览"
+              title={t('preview')}
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -111,7 +113,7 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, 
                   ? 'text-green-600 bg-green-50 dark:bg-green-900/20'
                   : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'
               }`}
-              title={copied ? '已复制' : '复制'}
+              title={copied ? t('copied') : t('copy')}
             >
               {copied ? (
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
@@ -136,12 +138,12 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, 
               }`}
               title={
                 isPinned
-                  ? '取消置顶'
+                  ? t('unpin')
                   : pinDisabled
-                    ? '已达置顶上限 (3个)'
-                    : '置顶'
+                    ? t('pinLimitTitle', { max: 3 })
+                    : t('pin')
               }
-              aria-label={isPinned ? '取消置顶' : '置顶'}
+              aria-label={isPinned ? t('unpin') : t('pin')}
               aria-pressed={isPinned}
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill={isPinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
@@ -151,7 +153,7 @@ function ImageItem({ item, isSelected, onSelect, onCopy, onDelete, onTogglePin, 
             <button
               onClick={handleDeleteClick}
               className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
-              title="删除"
+              title={t('delete')}
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="3,6 5,6 21,6"/>

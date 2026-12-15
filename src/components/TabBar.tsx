@@ -1,4 +1,5 @@
 import { TabType } from '../types'
+import { useI18n } from '../i18n'
 
 interface TabBarProps {
   activeTab: TabType
@@ -11,10 +12,11 @@ interface TabBarProps {
 }
 
 function TabBar({ activeTab, onTabChange, counts }: TabBarProps) {
+  const { t } = useI18n()
   const tabs: { key: TabType; label: string }[] = [
-    { key: 'all', label: '全部' },
-    { key: 'text', label: '文本' },
-    { key: 'image', label: '图片' }
+    { key: 'all', label: t('tabAll') },
+    { key: 'text', label: t('tabText') },
+    { key: 'image', label: t('tabImage') }
   ]
 
   return (

@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { useI18n } from '../i18n'
+import type { Lang } from '../i18n'
 
 interface SettingsPageProps {
   onBack: () => void
@@ -20,6 +22,11 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
   const [closeBehavior, setCloseBehavior] = useState('minimize')
   const [autoLaunch, setAutoLaunch] = useState(false)
   const [showConfirmClear, setShowConfirmClear] = useState(false)
+  const { t, lang, setLang } = useI18n()
+
+  const handleLanguageChange = (next: Lang) => {
+    if (next !== lang) setLang(next)
+  }
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.electronAPI) {
@@ -120,9 +127,9 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
-          返回
+          {t('back')}
         </button>
-        <h1 className="flex-1 text-center text-sm font-semibold text-gray-800 dark:text-gray-100 mr-16">设置</h1>
+        <h1 className="flex-1 text-center text-sm font-semibold text-gray-800 dark:text-gray-100 mr-16">{t('settingsTitle')}</h1>
       </div>
 
       {/* 设置内容 */}
@@ -130,7 +137,7 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
         <div className="max-w-md mx-auto space-y-5">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              全局快捷键
+              {t('shortcutLabel')}
             </label>
             <div className="flex items-center gap-2">
               <button
@@ -141,23 +148,23 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                     : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-800 dark:text-gray-200'
                 }`}
               >
-                {isRecording ? '按下快捷键组合...' : (shortcut || defaultShortcut)}
+                {isRecording ? t('shortcutRecording') : (shortcut || defaultShortcut)}
               </button>
               <button
                 onClick={handleReset}
                 className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
               >
-                重置
+                {t('shortcutReset')}
               </button>
             </div>
             <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
-              点击按钮后按下快捷键组合（如 Alt+V）
+              {t('shortcutHint')}
             </p>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              关闭窗口行为
+              {t('closeBehaviorLabel')}
             </label>
             <div className="flex gap-2">
               <button
@@ -168,7 +175,7 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                     : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400'
                 }`}
               >
-                最小化到托盘
+                {t('closeMinimize')}
               </button>
               <button
                 onClick={() => handleCloseBehaviorChange('quit')}
@@ -178,17 +185,17 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                     : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400'
                 }`}
               >
-                直接退出应用
+                {t('closeQuit')}
               </button>
             </div>
             <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
-              点击关闭按钮时的默认行为
+              {t('closeHint')}
             </p>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              窗口置顶
+              {t('alwaysOnTopLabel')}
             </label>
             <div className="flex gap-2">
               <button
@@ -199,17 +206,17 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                     : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400'
                 }`}
               >
-                {alwaysOnTop ? '已开启置顶' : '未开启置顶'}
+                {alwaysOnTop ? t('alwaysOnTopOn') : t('alwaysOnTopOff')}
               </button>
             </div>
             <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
-              开启后窗口将始终保持在最前面
+              {t('alwaysOnTopHint')}
             </p>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              开机启动
+              {t('autoLaunchLabel')}
             </label>
             <div className="flex gap-2">
               <button
@@ -217,28 +224,28 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                 disabled={!isAutoLaunchSupported}
                 className={autoLaunchButtonClass(autoLaunch)}
               >
-                开机自动启动
+                {t('autoLaunchOn')}
               </button>
               <button
                 onClick={() => handleAutoLaunchChange(false)}
                 disabled={!isAutoLaunchSupported}
                 className={autoLaunchButtonClass(!autoLaunch)}
               >
-                不启动
+                {t('autoLaunchOff')}
               </button>
             </div>
             <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
               {platform === ''
-                ? '正在读取平台信息...'
+                ? t('autoLaunchLoading')
                 : isAutoLaunchSupported
-                  ? '启动电脑后自动运行，默认不启动；打包安装后生效'
-                  : '当前平台暂不支持开机启动设置'}
+                  ? t('autoLaunchHint')
+                  : t('autoLaunchUnsupported')}
             </p>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              主题外观
+              {t('themeLabel')}
             </label>
             <div className="flex gap-2">
               <button
@@ -249,7 +256,7 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                     : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400'
                 }`}
               >
-                浅色模式
+                {t('themeLight')}
               </button>
               <button
                 onClick={() => !isDarkMode && onToggleDarkMode()}
@@ -259,22 +266,53 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                     : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400'
                 }`}
               >
-                暗黑模式
+                {t('themeDark')}
               </button>
             </div>
             <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
-              选择应用整体外观风格
+              {t('themeHint')}
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              {t('languageLabel')}
+            </label>
+            <div className="flex gap-2">
+              <button
+                onClick={() => handleLanguageChange('zh')}
+                className={`flex-1 px-3 py-2 text-sm border rounded-lg transition-colors ${
+                  lang === 'zh'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'
+                    : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400'
+                }`}
+              >
+                {t('languageZh')}
+              </button>
+              <button
+                onClick={() => handleLanguageChange('en')}
+                className={`flex-1 px-3 py-2 text-sm border rounded-lg transition-colors ${
+                  lang === 'en'
+                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'
+                    : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400'
+                }`}
+              >
+                {t('languageEn')}
+              </button>
+            </div>
+            <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
+              {t('languageHint')}
             </p>
           </div>
 
           <div className="pt-3 border-t border-gray-100 dark:border-gray-700">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              粘贴板监听
+              {t('monitorLabel')}
             </label>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className={`w-2 h-2 rounded-full ${isMonitoring ? 'bg-green-500 animate-pulse' : 'bg-gray-400 dark:bg-gray-600'}`} />
-                <span className="text-sm text-gray-600 dark:text-gray-400">{isMonitoring ? '监听中' : '已暂停'}</span>
+                <span className="text-sm text-gray-600 dark:text-gray-400">{isMonitoring ? t('monitoring') : t('paused')}</span>
               </div>
               <button
                 onClick={onToggleMonitor}
@@ -284,23 +322,23 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                     : 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50'
                 }`}
               >
-                {isMonitoring ? '暂停监听' : '开始监听'}
+                {isMonitoring ? t('pauseMonitor') : t('startMonitor')}
               </button>
             </div>
           </div>
 
           <div className="pt-3 border-t border-gray-100 dark:border-gray-700">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              数据管理
+              {t('dataLabel')}
             </label>
             <button
               onClick={() => setShowConfirmClear(true)}
               className="w-full px-3 py-2 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg transition-colors"
             >
-              清空全部粘贴板内容
+              {t('clearAllButton')}
             </button>
             <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
-              此操作不可恢复，请谨慎操作
+              {t('clearHint')}
             </p>
           </div>
 
@@ -323,14 +361,14 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                 <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
               </svg>
             </div>
-            <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-1">确认清空</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">确定要清空全部粘贴板内容吗？此操作不可恢复。</p>
+            <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-1">{t('clearConfirmTitle')}</h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{t('clearConfirmBody')}</p>
             <div className="flex gap-2">
               <button
                 onClick={() => setShowConfirmClear(false)}
                 className="flex-1 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
               >
-                取消
+                {t('cancel')}
               </button>
               <button
                 onClick={() => {
@@ -339,7 +377,7 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
                 }}
                 className="flex-1 px-3 py-1.5 text-sm text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors"
               >
-                确定
+                {t('confirm')}
               </button>
             </div>
           </div>

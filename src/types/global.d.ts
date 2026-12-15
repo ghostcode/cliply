@@ -35,12 +35,13 @@ export interface ElectronAPI {
   onClipboardImage: (callback: (dataUrl: string) => void) => () => void
   windowMinimize: () => Promise<boolean>
   windowClose: () => Promise<boolean>
-  getSettings: () => Promise<{ shortcut: string; closeBehavior: string; alwaysOnTop: boolean; theme: string; autoLaunch: boolean }>
+  getSettings: () => Promise<{ shortcut: string; closeBehavior: string; alwaysOnTop: boolean; theme: string; autoLaunch: boolean; language: 'zh' | 'en' }>
   setShortcut: (shortcut: string) => Promise<boolean>
   setCloseBehavior: (behavior: string) => Promise<boolean>
   setAlwaysOnTop: (alwaysOnTop: boolean) => Promise<boolean>
   setTheme: (theme: string) => Promise<boolean>
   setAutoLaunch: (enabled: boolean) => Promise<boolean>
+  setLanguage: (language: 'zh' | 'en') => Promise<boolean>
   getPlatform: () => Promise<string>
 }
 

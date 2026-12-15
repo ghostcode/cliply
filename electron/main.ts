@@ -18,10 +18,19 @@ const store = new Store({
       closeBehavior: 'minimize',
       alwaysOnTop: false,
       theme: 'light',
-      autoLaunch: false
+      autoLaunch: false,
+      language: 'zh'
     }
   }
 })
+
+// 托盘菜单文案（随界面语言切换）
+type AppLang = 'zh' | 'en'
+const trayLabels: Record<AppLang, { show: string; quit: string }> = {
+  zh: { show: '显示窗口', quit: '退出' },
+  en: { show: 'Show window', quit: 'Quit' }
+}
+let currentLang: AppLang = 'zh'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -142,31 +151,37 @@ function createTray() {
 
   tray = new Tray(trayIcon)
 
-  const contextMenu = Menu.buildFromTemplate([
-    {
-      label: '显示窗口',
-      click: () => {
-        showWindow()
-      }
-    },
-    { type: 'separator' },
-    {
-      label: '退出',
-      click: () => {
-        app.isQuitting = true
-        app.quit()
-      }
-    }
-  ])
-
+  applyTrayMenu()
   tray.setToolTip('Cliply')
-  tray.setContextMenu(contextMenu)
 
   tray.on('click', () => {
     toggleWindow()
   })
 
   log.info('托盘创建完成')
+}
+
+// 用当前语言重建托盘右键菜单
+function applyTrayMenu() {
+  if (!tray) return
+  const labels = trayLabels[currentLang]
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: labels.show,
+      click: () => {
+        showWindow()
+      }
+    },
+    { type: 'separator' },
+    {
+      label: labels.quit,
+      click: () => {
+        app.isQuitting = true
+        app.quit()
+      }
+    }
+  ])
+  tray.setContextMenu(contextMenu)
 }
 
 function startClipboardWatcher() {
@@ -434,9 +449,14 @@ ipcMain.handle('get-settings', () => {
     closeBehavior: 'minimize',
     alwaysOnTop: false,
     theme: 'light',
-    autoLaunch: false
+    autoLaunch: false,
+    language: 'zh'
   }) as any
-  return { ...settings, autoLaunch: settings.autoLaunch === true }
+  return {
+    ...settings,
+    autoLaunch: settings.autoLaunch === true,
+    language: settings.language === 'en' ? 'en' : 'zh'
+  }
 })
 
 ipcMain.handle('set-shortcut', (_, shortcut: string) => {
@@ -471,6 +491,15 @@ ipcMain.handle('set-auto-launch', (_, enabled: boolean) => {
   return true
 })
 
+ipcMain.handle('set-language', (_, language: string) => {
+  const next: AppLang = language === 'en' ? 'en' : 'zh'
+  currentLang = next
+  store.set('settings.language', next)
+  applyTrayMenu()
+  log.info('界面语言更新:', next)
+  return true
+})
+
 ipcMain.handle('get-platform', () => {
   return process.platform
 })
@@ -487,13 +516,14 @@ app.whenReady().then(() => {
   if (!hasSingleInstanceLock) return
 
   log.info('应用准备就绪')
+  const settings = store.get('settings') as any
+  currentLang = settings?.language === 'en' ? 'en' : 'zh'
   createWindow()
   createTray()
   startClipboardWatcher()
   registerShortcuts()
 
   // 以保存的偏好同步系统启动项（默认 false，不注册开机启动）
-  const settings = store.get('settings') as any
   applyAutoLaunch(settings?.autoLaunch === true)
 })
 

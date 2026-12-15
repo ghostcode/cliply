@@ -48,12 +48,13 @@ const electronAPI = {
   },
   windowMinimize: () => ipcRenderer.invoke('window-minimize'),
   windowClose: () => ipcRenderer.invoke('window-close'),
-  getSettings: (): Promise<{ shortcut: string; closeBehavior: string; alwaysOnTop: boolean; theme: string; autoLaunch: boolean }> => ipcRenderer.invoke('get-settings'),
+  getSettings: (): Promise<{ shortcut: string; closeBehavior: string; alwaysOnTop: boolean; theme: string; autoLaunch: boolean; language: 'zh' | 'en' }> => ipcRenderer.invoke('get-settings'),
   setShortcut: (shortcut: string): Promise<boolean> => ipcRenderer.invoke('set-shortcut', shortcut),
   setCloseBehavior: (behavior: string): Promise<boolean> => ipcRenderer.invoke('set-close-behavior', behavior),
   setAlwaysOnTop: (alwaysOnTop: boolean): Promise<boolean> => ipcRenderer.invoke('set-always-on-top', alwaysOnTop),
   setTheme: (theme: string): Promise<boolean> => ipcRenderer.invoke('set-theme', theme),
   setAutoLaunch: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('set-auto-launch', enabled),
+  setLanguage: (language: 'zh' | 'en'): Promise<boolean> => ipcRenderer.invoke('set-language', language),
   getPlatform: (): Promise<string> => ipcRenderer.invoke('get-platform')
 }
 

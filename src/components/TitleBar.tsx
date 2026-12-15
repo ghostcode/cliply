@@ -1,3 +1,5 @@
+import { useI18n } from '../i18n'
+
 interface TitleBarProps {
   onOpenSettings: () => void
   alwaysOnTop: boolean
@@ -5,6 +7,7 @@ interface TitleBarProps {
 }
 
 function TitleBar({ onOpenSettings, alwaysOnTop, onToggleAlwaysOnTop }: TitleBarProps) {
+  const { t } = useI18n()
 
   const handleMinimize = () => {
     window.electronAPI?.windowMinimize()
@@ -37,7 +40,7 @@ function TitleBar({ onOpenSettings, alwaysOnTop, onToggleAlwaysOnTop }: TitleBar
               ? 'text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30'
               : 'text-gray-500 dark:text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20'
           }`}
-          title={alwaysOnTop ? '取消置顶' : '置顶窗口'}
+          title={alwaysOnTop ? t('unpinWindow') : t('pinWindow')}
         >
           {alwaysOnTop ? (
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" stroke="none">
@@ -52,7 +55,7 @@ function TitleBar({ onOpenSettings, alwaysOnTop, onToggleAlwaysOnTop }: TitleBar
         <button
           onClick={onOpenSettings}
           className="flex items-center justify-center w-10 h-8 text-gray-600 dark:text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
-          title="设置"
+          title={t('settings')}
         >
           <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="3" />
@@ -62,7 +65,7 @@ function TitleBar({ onOpenSettings, alwaysOnTop, onToggleAlwaysOnTop }: TitleBar
         <button
           onClick={handleMinimize}
           className="flex items-center justify-center w-10 h-8 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          title="最小化"
+          title={t('minimize')}
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <line x1="5" y1="12" x2="19" y2="12" />
@@ -71,7 +74,7 @@ function TitleBar({ onOpenSettings, alwaysOnTop, onToggleAlwaysOnTop }: TitleBar
         <button
           onClick={handleClose}
           className="flex items-center justify-center w-10 h-8 text-gray-500 hover:bg-red-500 hover:text-white transition-colors"
-          title="关闭"
+          title={t('close')}
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <line x1="18" y1="6" x2="6" y2="18" />

@@ -1,4 +1,5 @@
 import { useEffect, useCallback, useRef } from 'react'
+import { useI18n } from '../i18n'
 
 interface ImagePreviewModalProps {
   isOpen: boolean
@@ -9,6 +10,7 @@ interface ImagePreviewModalProps {
 function ImagePreviewModal({ isOpen, imageUrl, onClose }: ImagePreviewModalProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
+  const { t } = useI18n()
   const stateRef = useRef({ scale: 1, x: 0, y: 0, isDragging: false, lastX: 0, lastY: 0 })
 
   const updateTransform = useCallback(() => {
@@ -88,7 +90,7 @@ function ImagePreviewModal({ isOpen, imageUrl, onClose }: ImagePreviewModalProps
       <button
         onClick={onClose}
         className="absolute top-4 right-4 p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-        title="关闭 (ESC)"
+        title={t('closeEsc')}
       >
         <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <line x1="18" y1="6" x2="6" y2="18" />
@@ -116,7 +118,7 @@ function ImagePreviewModal({ isOpen, imageUrl, onClose }: ImagePreviewModalProps
         <img
           ref={imgRef}
           src={imageUrl}
-          alt="预览图片"
+          alt={t('previewImage')}
           className="max-w-full max-h-full object-contain rounded-lg shadow-2xl transition-none select-none"
           draggable={false}
           style={{ transform: 'translate(0px, 0px) scale(1)' }}
@@ -125,7 +127,7 @@ function ImagePreviewModal({ isOpen, imageUrl, onClose }: ImagePreviewModalProps
 
       {/* 底部提示 */}
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/60 text-sm">
-        滚轮缩放 · 拖拽平移 · 点击外部或按 ESC 关闭
+        {t('previewHint')}
       </div>
     </div>
   )

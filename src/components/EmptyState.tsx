@@ -1,8 +1,11 @@
+import { useI18n } from '../i18n'
+
 interface EmptyStateProps {
   type: 'text' | 'image'
 }
 
 function EmptyState({ type }: EmptyStateProps) {
+  const { t } = useI18n()
   return (
     <div className="flex flex-col items-center justify-center h-full text-center py-12">
       {type === 'text' ? (
@@ -15,13 +18,10 @@ function EmptyState({ type }: EmptyStateProps) {
         </svg>
       )}
       <p className="text-gray-500 text-sm">
-        暂无{type === 'text' ? '文本' : '图片'}记录
+        {type === 'text' ? t('emptyText') : t('emptyImage')}
       </p>
       <p className="text-gray-400 text-xs mt-2 max-w-xs">
-        {type === 'text'
-          ? '复制文本后会自动保存到这里'
-          : '复制图片后会自动保存到这里'
-        }
+        {type === 'text' ? t('emptyTextHint') : t('emptyImageHint')}
       </p>
     </div>
   )
