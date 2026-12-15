@@ -69,6 +69,17 @@ npm run build
 
 `npm run electron:build` 可跳过类型检查直接打包。宣传页位于 `site/`，为单文件静态页，无需构建，由 Vercel 在推送 `main` 后自动发布。
 
+## 发布
+
+推送 `v*` 标签会触发 `.github/workflows/release.yml`：在 Windows / macOS / Linux 三个 runner 上分别构建安装包，产物统一上传到该标签的 GitHub Release。
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+也可在 GitHub Actions 页面手动运行 `Release` 工作流并填入已存在的标签名。宣传页的「下载最新版 .exe」指向 `/releases/latest`，发布完成后即自动生效；标签名含 `-`（如 `v1.0.0-beta.1`）时会被标记为预发布。
+
 ## 项目结构
 
 ```
@@ -83,6 +94,7 @@ cliply/
 │   ├── App.tsx         # 应用入口
 │   └── main.tsx        # React 入口
 ├── site/               # 宣传页（单文件静态页，Vercel 发布）
+├── .github/workflows/  # 打 tag 自动打包并发布 Release
 ├── public/             # 静态资源
 ├── package.json        # 项目配置
 ├── SPEC.md            # 规格文档

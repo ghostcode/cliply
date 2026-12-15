@@ -1,0 +1,84 @@
+name: Release
+
+# 打 v* 标签即自动构建三平台安装包并发布到 GitHub Releases。
+# 宣传页的「下载最新版 .exe」指向 /releases/latest，依赖本工作流产出。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的标签（如 v1.0.0），需已存在于仓库'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # --publish never：electron-builder 在 CI 上检测到 GH_TOKEN 时会自行发布，
+      # 这里统一交给 release job 的 action-gh-release，避免重复上传
+      - name: Build installer
+        run: npm run build -- --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.os }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            release-v2/Cliply-Setup-*.exe
+            release-v2/Cliply-Setup-*.exe.blockmap
+            release-v2/*.dmg
+            release-v2/*.dmg.blockmap
+            release-v2/*.tar.gz
+            release-v2/latest.yml
+            release-v2/latest-mac.yml
+            release-v2/latest-linux.yml
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Cliply ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
+          files: artifacts/**
