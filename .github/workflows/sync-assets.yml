@@ -1,0 +1,52 @@
+name: Sync installers to site
+
+# 把 GitHub Release 的安装包同步进 site/downloads/，让宣传页直接下载站点内的文件。
+# 大文件由 Actions runner 上传（GitHub 内网），避免本地网络推送大 blob 失败。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release 标签，如 v1.0.0'
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download installers from Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          mkdir -p site/downloads
+          gh release download "$TAG" --repo ghostcode/cliply --dir site/downloads --clobber \
+            --pattern 'Cliply-Setup-*.exe' \
+            --pattern 'Cliply-*.dmg' \
+            --pattern 'Cliply-*.tar.gz'
+          echo "Downloaded:"
+          ls -lh site/downloads
+
+      - name: Commit and push
+        env:
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/downloads
+          if git diff --cached --quiet; then
+            echo "Installers already in sync, nothing to commit."
+            exit 0
+          fi
+          git commit -m "site: 同步 $TAG 安装包到宣传页"
+          git push origin main

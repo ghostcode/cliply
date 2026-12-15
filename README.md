@@ -78,7 +78,9 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-也可在 GitHub Actions 页面手动运行 `Release` 工作流并填入已存在的标签名。宣传页的「下载最新版 .exe」指向 `/releases/latest`，发布完成后即自动生效；标签名含 `-`（如 `v1.0.0-beta.1`）时会被标记为预发布。
+也可在 GitHub Actions 页面手动运行 `Release` 工作流并填入已存在的标签名。标签名含 `-`（如 `v1.0.0-beta.1`）时会被标记为预发布。
+
+发布后运行 `Sync installers to site` 工作流（填同一标签，或由 Release 发布事件触发），它会把四个平台的安装包下载到 `site/downloads/` 并提交，宣传页的下载按钮随即直接指向站点内的文件、点击即下载。大文件由 Actions runner 在 GitHub 内网上传，本地无需推送。
 
 ## 项目结构
 
