@@ -1,8 +1,9 @@
-# ClipBoard Manager - 粘贴板管理工具规格文档
+# Cliply - 粘贴板管理工具规格文档
 
 ## 1. 项目概述
 
-**项目名称**: ClipBoard Manager  
+**项目名称**: Cliply  
+**Slogan**: Clip simply. Paste instantly.  
 **项目类型**: 跨平台桌面应用  
 **核心功能**: 管理和记录系统粘贴板内容，支持文本和图片，支持历史记录查看和快速复制  
 **目标用户**: 需要频繁复制粘贴操作的用户，开发者、写作者等

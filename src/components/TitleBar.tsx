@@ -22,11 +22,11 @@ function TitleBar({ onOpenSettings, alwaysOnTop, onToggleAlwaysOnTop }: TitleBar
       <div className="flex items-center gap-1.5 px-3">
         <img
           src="./clipboard_flat.png"
-          alt="ClipBoard"
+          alt="Cliply"
           className="w-4 h-4"
           draggable={false}
         />
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-200">粘贴板管理</span>
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-200">Cliply</span>
       </div>
 
       <div className="flex items-center" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>

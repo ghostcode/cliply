@@ -1,4 +1,6 @@
-# ClipBoard Manager - 粘贴板管理工具
+# Cliply
+
+> Clip simply. Paste instantly.
 
 跨平台的桌面粘贴板管理工具，支持文本和图片的历史记录管理。
 
@@ -43,10 +45,10 @@ npm run electron:dev
 npm run electron:build
 ```
 
-构建完成后，可执行文件将生成在 `release` 目录下：
-- Windows: `release/ClipBoard Manager Setup 1.0.0.exe`
-- Mac: `release/*.dmg`
-- Linux: `release/*.AppImage`
+构建完成后，可执行文件将生成在 `release-v2` 目录下：
+- Windows: `release-v2/Cliply-Setup-1.0.0.exe`
+- Mac: `release-v2/*.dmg`
+- Linux: `release-v2/*.tar.gz`
 
 ## 项目结构
 

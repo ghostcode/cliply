@@ -17,7 +17,8 @@ const store = new Store({
       shortcut: 'Alt+V',
       closeBehavior: 'minimize',
       alwaysOnTop: false,
-      theme: 'light'
+      theme: 'light',
+      autoLaunch: false
     }
   }
 })
@@ -158,7 +159,7 @@ function createTray() {
     }
   ])
 
-  tray.setToolTip('ClipBoard Manager')
+  tray.setToolTip('Cliply')
   tray.setContextMenu(contextMenu)
 
   tray.on('click', () => {
@@ -247,6 +248,29 @@ function updateShortcut(newShortcut: string) {
 
   store.set('settings.shortcut', newShortcut)
   log.info('快捷键更新:', normalized)
+}
+
+// 应用开机启动设置（登录项 API 仅 Windows / macOS 有效）
+function applyAutoLaunch(enabled: boolean): boolean {
+  if (process.platform !== 'win32' && process.platform !== 'darwin') {
+    log.info('当前平台不支持开机启动:', process.platform)
+    return false
+  }
+
+  // 开发模式下不要把 electron 可执行文件写进系统启动项，仅保存偏好
+  if (!app.isPackaged) {
+    log.info('开发模式仅保存开机启动偏好，不写入系统启动项:', enabled)
+    return true
+  }
+
+  try {
+    app.setLoginItemSettings({ openAtLogin: enabled })
+    log.info('开机启动状态已应用:', enabled)
+    return true
+  } catch (error) {
+    log.error('设置开机启动失败:', error)
+    return false
+  }
 }
 
 // IPC 处理器
@@ -405,7 +429,14 @@ ipcMain.handle('window-close', () => {
 })
 
 ipcMain.handle('get-settings', () => {
-  return store.get('settings', { shortcut: 'Alt+V' })
+  const settings = store.get('settings', {
+    shortcut: 'Alt+V',
+    closeBehavior: 'minimize',
+    alwaysOnTop: false,
+    theme: 'light',
+    autoLaunch: false
+  }) as any
+  return { ...settings, autoLaunch: settings.autoLaunch === true }
 })
 
 ipcMain.handle('set-shortcut', (_, shortcut: string) => {
@@ -433,6 +464,13 @@ ipcMain.handle('set-theme', (_, theme: string) => {
   return true
 })
 
+ipcMain.handle('set-auto-launch', (_, enabled: boolean) => {
+  if (!applyAutoLaunch(enabled)) return false
+  store.set('settings.autoLaunch', enabled)
+  log.info('开机启动偏好更新:', enabled)
+  return true
+})
+
 ipcMain.handle('get-platform', () => {
   return process.platform
 })
@@ -453,6 +491,10 @@ app.whenReady().then(() => {
   createTray()
   startClipboardWatcher()
   registerShortcuts()
+
+  // 以保存的偏好同步系统启动项（默认 false，不注册开机启动）
+  const settings = store.get('settings') as any
+  applyAutoLaunch(settings?.autoLaunch === true)
 })
 
 app.on('window-all-closed', () => {

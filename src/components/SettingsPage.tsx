@@ -16,8 +16,9 @@ const DEFAULT_SHORTCUT = 'Alt+V' as const
 function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alwaysOnTop, onToggleAlwaysOnTop, isDarkMode, onToggleDarkMode }: SettingsPageProps) {
   const [shortcut, setShortcut] = useState('')
   const [isRecording, setIsRecording] = useState(false)
-  const [platform, setPlatform] = useState('win32')
+  const [platform, setPlatform] = useState('')
   const [closeBehavior, setCloseBehavior] = useState('minimize')
+  const [autoLaunch, setAutoLaunch] = useState(false)
   const [showConfirmClear, setShowConfirmClear] = useState(false)
 
   useEffect(() => {
@@ -28,6 +29,9 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
         }
         if (settings?.closeBehavior) {
           setCloseBehavior(settings.closeBehavior)
+        }
+        if (settings?.autoLaunch !== undefined) {
+          setAutoLaunch(settings.autoLaunch)
         }
       })
       window.electronAPI.getPlatform().then((p) => setPlatform(p))
@@ -85,6 +89,25 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
   const handleAlwaysOnTopChange = () => {
     onToggleAlwaysOnTop()
   }
+
+  const isAutoLaunchSupported = platform === 'win32' || platform === 'darwin'
+
+  const handleAutoLaunchChange = (enabled: boolean) => {
+    if (enabled === autoLaunch || !isAutoLaunchSupported) return
+    setAutoLaunch(enabled)
+    if (window.electronAPI) {
+      window.electronAPI.setAutoLaunch(enabled).then((ok) => {
+        if (!ok) setAutoLaunch(!enabled)
+      })
+    }
+  }
+
+  const autoLaunchButtonClass = (active: boolean) =>
+    `flex-1 px-3 py-2 text-sm border rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+      active
+        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'
+        : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-600 dark:text-gray-400'
+    }`
 
   return (
     <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-950">
@@ -186,6 +209,35 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              开机启动
+            </label>
+            <div className="flex gap-2">
+              <button
+                onClick={() => handleAutoLaunchChange(true)}
+                disabled={!isAutoLaunchSupported}
+                className={autoLaunchButtonClass(autoLaunch)}
+              >
+                开机自动启动
+              </button>
+              <button
+                onClick={() => handleAutoLaunchChange(false)}
+                disabled={!isAutoLaunchSupported}
+                className={autoLaunchButtonClass(!autoLaunch)}
+              >
+                不启动
+              </button>
+            </div>
+            <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
+              {platform === ''
+                ? '正在读取平台信息...'
+                : isAutoLaunchSupported
+                  ? '启动电脑后自动运行，默认不启动；打包安装后生效'
+                  : '当前平台暂不支持开机启动设置'}
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               主题外观
             </label>
             <div className="flex gap-2">
@@ -250,6 +302,14 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
             <p className="mt-1.5 text-xs text-gray-400 dark:text-gray-500">
               此操作不可恢复，请谨慎操作
             </p>
+          </div>
+
+          <div className="pt-4 border-t border-gray-100 dark:border-gray-700 text-center">
+            <div className="flex items-center justify-center gap-2">
+              <img src="./clipboard_flat.png" alt="Cliply" className="w-5 h-5" draggable={false} />
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-200">Cliply</span>
+            </div>
+            <p className="mt-1 text-xs italic text-gray-400 dark:text-gray-500">Clip simply. Paste instantly.</p>
           </div>
         </div>
       </main>
