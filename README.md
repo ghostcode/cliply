@@ -71,7 +71,7 @@ npm run build
 
 ### 安装向导图标
 
-`installer/` 是 electron-builder 的 `buildResources` 目录，存放 Windows NSIS 安装过程的品牌图标（均由 `public/icon.svg` 生成，与宣传页 logo 一致）：
+`installer/` 是 electron-builder 的 `buildResources` 目录，存放 Windows NSIS 安装过程的图标资源，全部由项目基准图标 `public/clipboard_flat.png` 生成：
 
 | 文件 | 用途 | 尺寸 |
 |---|---|---|
@@ -79,7 +79,7 @@ npm run build
 | `installerSidebar.bmp` / `uninstallerSidebar.bmp` | 欢迎页、完成页左侧大图 | 164×314 |
 | `installerHeader.bmp` | 向导页右上角图 | 150×57 |
 
-NSIS 位图必须是 24bpp BMP，ICO 为 32bpp BMP-DIB 格式；修改 `public/icon.svg` 后需重新生成这些资源。
+NSIS 位图必须是 24bpp BMP（白底 + 基准图标 + 橙色装饰线），ICO 为 32bpp BMP-DIB 格式；修改基准图标后需重新生成这些资源。`public/clipboard_flat_1024.png` 是基准图标放大版，供 macOS 打包使用（mac 要求图标 ≥512×512）。
 
 ## 发布
 
