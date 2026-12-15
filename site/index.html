@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cliply — Clip simply. Paste instantly.</title>
+<meta name="description" content="Cliply 是一款开源免费的桌面剪贴板历史管理器：自动记录文本与图片，搜索、置顶、快捷键一气呵成，数据只存本地。" />
+<meta name="theme-color" content="#4F46E5" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Cliply — Clip simply. Paste instantly." />
+<meta property="og:description" content="复制过的，都还在。开源免费的桌面剪贴板历史管理器。" />
+<meta property="og:image" content="https://raw.githubusercontent.com/ghostcode/clipboard-manager/main/site/assets/icon.png" />
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f8f9fc;
+    --surface: #ffffff;
+    --text: #111827;
+    --text-2: #4b5563;
+    --text-3: #9aa2b1;
+    --border: #e8eaf0;
+    --brand: #4f46e5;
+    --brand-2: #818cf8;
+    --brand-soft: #eef2ff;
+    --btn-bg: #4f46e5;
+    --btn-fg: #ffffff;
+    --shadow-sm: 0 2px 10px rgba(17, 24, 39, .04);
+    --shadow: 0 24px 70px rgba(17, 24, 39, .10);
+    --radius: 16px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1117;
+      --bg-soft: #14171f;
+      --surface: #171b24;
+      --text: #f3f4f8;
+      --text-2: #a9b1c0;
+      --text-3: #6f7889;
+      --border: #262b36;
+      --brand: #9aa2ff;
+      --brand-soft: #202440;
+      --btn-bg: #5b52ea;
+      --btn-fg: #ffffff;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, .2);
+      --shadow: 0 24px 70px rgba(0, 0, 0, .38);
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+  }
+  a { color: inherit; text-decoration: none; }
+  img { max-width: 100%; display: block; }
+  .wrap { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* ---------- 导航 ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-in { display: flex; align-items: center; justify-content: space-between; height: 66px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; letter-spacing: -.02em; }
+  .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  .nav-links { display: flex; align-items: center; gap: 26px; font-size: 14px; color: var(--text-2); }
+  .nav-links a.link:hover { color: var(--brand); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border-radius: 10px; font-size: 14px; font-weight: 600;
+    padding: 11px 20px; border: 1px solid transparent; cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-primary { background: var(--btn-bg); color: var(--btn-fg); box-shadow: 0 8px 22px rgba(79, 70, 229, .22); }
+  .btn-primary:hover { box-shadow: 0 12px 28px rgba(79, 70, 229, .32); }
+  .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
+  .btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
+  .btn svg { width: 16px; height: 16px; }
+  .nav .btn { padding: 8px 16px; font-size: 13px; }
+
+  /* ---------- Hero ---------- */
+  .hero { position: relative; padding: 88px 0 96px; overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 60px; align-items: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; font-weight: 600; color: var(--brand);
+    background: var(--brand-soft); border-radius: 999px; padding: 6px 14px;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  h1 {
+    font-size: clamp(38px, 5vw, 60px); line-height: 1.18;
+    letter-spacing: -.045em; margin: 26px 0 0; font-weight: 720;
+  }
+  h1 em { font-style: normal; color: var(--brand); }
+  .slogan {
+    margin: 14px 0 0; font-size: 17px; font-style: italic;
+    color: var(--text-3); letter-spacing: .01em;
+  }
+  .lede { margin: 26px 0 0; font-size: 16.5px; color: var(--text-2); max-width: 470px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+  .cta-row .btn { padding: 13px 24px; font-size: 15px; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 26px; font-size: 13px; color: var(--text-3); }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .hero-meta svg { width: 14px; height: 14px; color: var(--brand); }
+
+  /* ---------- 应用窗口模拟 ---------- */
+  .stage { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px; min-height: 560px; }
+  .stage::before {
+    content: ""; position: absolute; inset: -60px -30px;
+    background: radial-gradient(closest-side, rgba(99, 102, 241, .16), transparent 72%);
+    pointer-events: none;
+  }
+  .window {
+    position: relative; width: 356px; background: #fff; color: #374151;
+    border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(30, 34, 60, .20), 0 4px 14px rgba(30, 34, 60, .08);
+    transform: rotate(-1.2deg);
+    font-size: 12px; line-height: 1.5;
+  }
+  .win-title { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 10px; background: #fff; border-bottom: 1px solid #f0f1f4; }
+  .win-title .name { display: flex; align-items: center; gap: 7px; font-weight: 600; color: #374151; font-size: 12.5px; }
+  .win-title img { width: 16px; height: 16px; }
+  .win-btns { display: flex; gap: 2px; color: #9ca3af; }
+  .win-btns i { width: 24px; height: 24px; display: grid; place-items: center; font-style: normal; font-size: 13px; border-radius: 5px; }
+  .win-btns i:last-child { color: #ef4444; }
+  .win-tabs { display: flex; background: #fff; border-bottom: 1px solid #e5e7eb; }
+  .win-tabs button {
+    flex: 1; padding: 9px 0; border: 0; background: none; cursor: pointer;
+    color: #6b7280; font-size: 12px; font-family: inherit; position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .win-tabs button.active { color: #4f46e5; font-weight: 600; }
+  .win-tabs button.active::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: #4f46e5; }
+  .win-tabs small { font-size: 10px; padding: 0 5px; border-radius: 999px; background: #f3f4f6; color: #6b7280; }
+  .win-tabs button.active small { background: #e0e7ff; color: #4f46e5; }
+  .win-search { padding: 9px 11px; background: #fff; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 7px; color: #9ca3af; }
+  .win-search .field { flex: 1; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 5px 8px; display: flex; align-items: center; gap: 6px; }
+  .win-search .field svg { width: 12px; height: 12px; flex: none; }
+  .win-search kbd { font-size: 10px; color: #9ca3af; border: 1px solid #e5e7eb; border-radius: 4px; padding: 0 4px; font-family: inherit; }
+  .win-list { background: #f7f8fa; padding: 10px; height: 348px; overflow: hidden; }
+  .win-card {
+    background: #fff; border: 1px solid #e9ebf0; border-radius: 9px;
+    padding: 10px 11px; margin-bottom: 9px; box-shadow: 0 1px 2px rgba(17, 24, 39, .03);
+    transition: opacity .22s ease, transform .22s ease;
+  }
+  .win-card.hide { display: none; }
+  .win-card:first-child { border-left: 3px solid #6366f1; }
+  .win-card .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .win-card .tag { font-size: 10px; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; }
+  .win-card .tag .pin { color: #f59e0b; }
+  .win-card .time { font-size: 10px; color: #b0b6c2; }
+  .win-card .body { font-size: 11.5px; color: #4b5563; word-break: break-all; line-height: 1.55; }
+  .win-card .body mark { background: #fef08a; color: inherit; border-radius: 2px; padding: 0 1px; }
+  .win-card .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 10px; color: #b0b6c2; }
+  .win-card .foot .acts { display: flex; gap: 8px; color: #9ca3af; }
+  .win-card .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10.5px; background: #f8fafc; border-radius: 5px; padding: 7px 8px; color: #475569; line-height: 1.6; }
+  .win-card .code .k { color: #7c3aed; } .win-card .code .s { color: #059669; } .win-card .code .f { color: #2563eb; }
+  .win-thumb { display: flex; align-items: center; gap: 10px; }
+  .win-thumb .pic { width: 62px; height: 42px; border-radius: 5px; background: linear-gradient(135deg, #a5b4fc, #6366f1 55%, #312e81); flex: none; }
+  .win-thumb .pic.alt { background: linear-gradient(135deg, #fda4af, #f472b6 55%, #be185d); }
+  .win-status { display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 12px; background: #fff; border-top: 1px solid #e5e7eb; font-size: 10px; color: #9ca3af; }
+  .win-status .live { color: #22c55e; }
+  .win-status .pinned { color: #f59e0b; margin-left: 8px; }
+  .win-status kbd { border: 1px solid #e5e7eb; border-radius: 3px; padding: 0 3px; font-family: inherit; }
+  .stage-note { font-size: 11.5px; color: var(--text-3); }
+
+  /* ---------- 通用区块 ---------- */
+  section { scroll-margin-top: 80px; }
+  .section { padding: 84px 0; }
+  .section.soft { background: var(--bg-soft); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .sec-head { text-align: center; max-width: 640px; margin: 0 auto 46px; }
+  .sec-kicker { font-size: 12.5px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); }
+  h2 { font-size: clamp(27px, 3.4vw, 38px); letter-spacing: -.035em; line-height: 1.3; margin: 12px 0 0; font-weight: 700; }
+  .sec-head p { color: var(--text-2); margin: 14px 0 0; font-size: 15.5px; }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px 22px; box-shadow: var(--shadow-sm);
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  }
+  .card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--brand) 40%, var(--border)); box-shadow: var(--shadow); }
+  .ico {
+    width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+    background: var(--brand-soft); color: var(--brand); margin-bottom: 18px;
+  }
+  .ico svg { width: 20px; height: 20px; }
+  .card h3 { font-size: 16px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .card p { margin: 0; font-size: 13.5px; color: var(--text-2); line-height: 1.75; }
+  .card .hint { display: block; margin-top: 12px; font-size: 11.5px; color: var(--text-3); }
+
+  /* ---------- 快捷键条 ---------- */
+  .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 30px; margin-top: 40px; font-size: 13px; color: var(--text-2); }
+  .keys .item { display: inline-flex; align-items: center; gap: 8px; }
+  kbd.key {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-bottom-width: 2px; border-radius: 6px; padding: 3px 8px; white-space: nowrap;
+  }
+
+  /* ---------- 下载区 ---------- */
+  .download { text-align: center; padding: 76px 0 84px; }
+  .dl-box {
+    position: relative; overflow: hidden;
+    border: 1px solid var(--border); border-radius: 24px; padding: 62px 32px 56px;
+    background: linear-gradient(180deg, var(--bg-soft), var(--surface));
+  }
+  .dl-box::before {
+    content: ""; position: absolute; top: -160px; left: 50%; width: 520px; height: 320px;
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(99, 102, 241, .15), transparent 70%); pointer-events: none;
+  }
+  .dl-box > * { position: relative; }
+  .dl-box img { width: 52px; height: 52px; border-radius: 13px; margin: 0 auto 20px; }
+  .dl-box h2 { margin-top: 0; }
+  .dl-box p { color: var(--text-2); max-width: 540px; margin: 14px auto 0; font-size: 15px; }
+  .dl-box .cta-row { justify-content: center; margin-top: 30px; }
+  .dl-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-top: 30px; font-size: 12.5px; color: var(--text-3); }
+  .dl-note { margin-top: 26px !important; font-size: 12px !important; color: var(--text-3) !important; line-height: 1.7; }
+
+  /* ---------- 页脚 ---------- */
+  footer { border-top: 1px solid var(--border); padding: 36px 0 40px; }
+  .foot-in { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .foot-brand { display: flex; align-items: center; gap: 11px; }
+  .foot-brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .foot-brand b { font-size: 15px; letter-spacing: -.02em; }
+  .foot-brand small { display: block; font-size: 12px; font-style: italic; color: var(--text-3); font-weight: 400; }
+  .foot-meta { font-size: 12.5px; color: var(--text-3); display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .foot-meta a:hover { color: var(--brand); }
+
+  /* ---------- 入场动画 ---------- */
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .btn:hover, .card:hover { transform: none; }
+    .window { transform: none; }
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 980px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .hero-grid { gap: 36px; }
+    .window { width: 320px; }
+    .win-list { height: 316px; }
+  }
+  @media (max-width: 780px) {
+    .hero { padding: 60px 0 72px; }
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero-copy { text-align: center; }
+    .eyebrow, .cta-row, .hero-meta { justify-content: center; }
+    .lede { margin-left: auto; margin-right: auto; }
+    .stage { min-height: 0; margin-top: 12px; }
+    .section { padding: 64px 0; }
+    .nav-links .link { display: none; }
+  }
+  @media (max-width: 520px) {
+    .wrap { width: min(1120px, calc(100% - 32px)); }
+    .cards { grid-template-columns: 1fr; }
+    .window { width: 100%; max-width: 340px; transform: none; }
+    .cta-row .btn { flex: 1; }
+    .dl-box { padding: 48px 20px 44px; border-radius: 18px; }
+    .foot-in { justify-content: center; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><img src="assets/icon.svg" alt="Cliply 图标" /> Cliply</a>
+    <nav class="nav-links">
+      <a class="link" href="#features">功能</a>
+      <a class="link" href="#shortcuts">快捷键</a>
+      <a class="link" href="https://github.com/ghostcode/clipboard-manager">GitHub</a>
+      <a class="btn btn-primary" href="https://github.com/ghostcode/clipboard-manager/releases/latest">下载</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy reveal">
+        <span class="eyebrow"><i class="dot"></i> 开源 · 免费 · 数据只存本地</span>
+        <h1>复制过的，<br /><em>都还在。</em></h1>
+        <p class="slogan">Clip simply. Paste instantly.</p>
+        <p class="lede">Cliply 常驻系统托盘，自动记下每一次复制的文本与图片。想找回来的时候，按一下 <span class="mono">Alt+V</span> 就好。</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/ghostcode/clipboard-manager/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+            免费下载 Windows 版
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/ghostcode/clipboard-manager">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.2c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.27.73-1.56-2.57-.29-5.28-1.29-5.28-5.73 0-1.27.45-2.3 1.2-3.12-.12-.29-.52-1.46.11-3.08 0 0 .97-.31 3.18 1.19a11 11 0 0 1 5.79 0c2.2-1.5 3.17-1.19 3.17-1.19.63 1.62.23 2.79.12 3.08.75.82 1.2 1.85 1.2 3.12 0 4.45-2.72 5.43-5.3 5.72.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+            在 GitHub 上查看
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg> MIT 开源</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg> 无需登录</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg> Windows / macOS / Linux</span>
+        </div>
+      </div>
+
+      <div class="stage reveal">
+        <div class="window" aria-label="Cliply 应用界面示意">
+          <div class="win-title">
+            <span class="name"><img src="assets/clipboard_flat_256.png" alt="" /> Cliply</span>
+            <span class="win-btns"><i title="置顶">⌖</i><i title="设置">⚙</i><i title="最小化">−</i><i title="关闭">×</i></span>
+          </div>
+          <div class="win-tabs" role="tablist">
+            <button data-tab="all" class="active" role="tab" aria-selected="true">全部 <small>24</small></button>
+            <button data-tab="text" role="tab" aria-selected="false">文本 <small>20</small></button>
+            <button data-tab="image" role="tab" aria-selected="false">图片 <small>4</small></button>
+          </div>
+          <div class="win-search">
+            <span class="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg> 搜索文本...</span>
+            <kbd>Ctrl+F</kbd>
+          </div>
+          <div class="win-list">
+            <div class="win-card" data-kind="text">
+              <div class="head"><span class="tag"><b class="pin">★</b> 文本 · 代码</span><span class="time">刚刚</span></div>
+              <div class="code"><span class="k">const</span> clip = <span class="f">await</span> readClipboard()<br /><span class="k">if</span> (clip) <span class="f">save</span>(<span class="s">"Cliply"</span>)</div>
+              <div class="foot"><span>86 字符</span><span class="acts">⧉ 复制 &nbsp; ☆ 置顶</span></div>
+            </div>
+            <div class="win-card" data-kind="text">
+              <div class="head"><span class="tag">文本</span><span class="time">2 分钟前</span></div>
+              <div class="body">https://github.com/ghostcode/<mark>clip</mark>board-manager</div>
+              <div class="foot"><span>48 字符</span><span class="acts">⧉ 复制 &nbsp; ☆ 置顶</span></div>
+            </div>
+            <div class="win-card" data-kind="image">
+              <div class="head"><span class="tag">图片</span><span class="time">8 分钟前</span></div>
+              <div class="win-thumb"><span class="pic"></span><span class="body">1920 × 1080<br /><span style="color:#b0b6c2">PNG · 点击预览</span></span></div>
+              <div class="foot"><span>图片</span><span class="acts">⧉ 复制 &nbsp; ☆ 置顶</span></div>
+            </div>
+            <div class="win-card" data-kind="text">
+              <div class="head"><span class="tag">文本</span><span class="time">14 分钟前</span></div>
+              <div class="body">Clip simply. Paste instantly.</div>
+              <div class="foot"><span>28 字符</span><span class="acts">⧉ 复制 &nbsp; ☆ 置顶</span></div>
+            </div>
+            <div class="win-card" data-kind="image">
+              <div class="head"><span class="tag">图片</span><span class="time">21 分钟前</span></div>
+              <div class="win-thumb"><span class="pic alt"></span><span class="body">800 × 600<br /><span style="color:#b0b6c2">JPEG · 点击预览</span></span></div>
+              <div class="foot"><span>图片</span><span class="acts">⧉ 复制 &nbsp; ☆ 置顶</span></div>
+            </div>
+          </div>
+          <div class="win-status">
+            <span><span class="live">●</span><span id="win-count"> 全部: 24 条 </span><span class="pinned">★ 置顶 2</span></span>
+            <span><kbd>Del</kbd> 删除</span>
+          </div>
+        </div>
+        <span class="stage-note">界面示意 · 点击标签试试</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section soft" id="features">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-kicker">Why Cliply</div>
+        <h2>复制是本能，找回不该靠运气</h2>
+        <p>所有历史安静地留在本地，需要时一秒浮现。</p>
+      </div>
+      <div class="cards">
+        <article class="card reveal">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V3a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1"/><path d="M9 11h6M9 15h6"/></svg></div>
+          <h3>自动记录，不必手动</h3>
+          <p>持续监听系统剪贴板，文本与图片自动入库并持久化保存；历史最多 100 条，自动淘汰最旧的记录。</p>
+          <span class="hint">纯本地存储 · 不上传任何内容</span>
+        </article>
+        <article class="card reveal">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/><path d="M8 11h6"/></svg></div>
+          <h3>搜得到，看得清</h3>
+          <p>不区分大小写的即时搜索并高亮命中内容；代码片段自动识别，按语言语法高亮显示。</p>
+          <span class="hint">Ctrl / Cmd + F 聚焦搜索框</span>
+        </article>
+        <article class="card reveal">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3Z"/></svg></div>
+          <h3>置顶与全键盘操作</h3>
+          <p>每类最多 3 条置顶，永不因上限被淘汰；方向键切标签、选项，回车即复制，删除后自动选中下一项。</p>
+          <span class="hint">每个标签独立记住选中项与滚动位置</span>
+        </article>
+        <article class="card reveal">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/><path d="M3 9h18"/></svg></div>
+          <h3>安静地融进系统</h3>
+          <p>全局快捷键唤起、系统托盘常驻、关闭可隐藏到托盘；开机启动、窗口置顶与明暗主题都随你设置。</p>
+          <span class="hint">开机启动默认关闭，随时可改</span>
+        </article>
+      </div>
+
+      <div class="keys reveal" id="shortcuts">
+        <span class="item"><kbd class="key">Alt + V</kbd> 显示 / 隐藏</span>
+        <span class="item"><kbd class="key">Ctrl + F</kbd> 搜索</span>
+        <span class="item"><kbd class="key">← →</kbd> 切换标签</span>
+        <span class="item"><kbd class="key">↑ ↓</kbd> 选择条目</span>
+        <span class="item"><kbd class="key">Enter</kbd> 复制</span>
+        <span class="item"><kbd class="key">Delete</kbd> 删除</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="download" id="download">
+    <div class="wrap">
+      <div class="dl-box reveal">
+        <img src="assets/icon.svg" alt="Cliply 图标" />
+        <h2>现在就开始，Clip simply.</h2>
+        <p>下载最新版 Windows 安装包，可自选安装目录。macOS 与 Linux 构建可从 Releases 页面获取。</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/ghostcode/clipboard-manager/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+            下载最新版 .exe
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/ghostcode/clipboard-manager/releases">查看全部版本</a>
+        </div>
+        <div class="dl-facts">
+          <span>Windows 10 / 11 · x64</span><span>NSIS 安装版</span><span>免费开源</span><span>无需账号</span>
+        </div>
+        <p class="dl-note">已安装旧版 ClipBoard Manager 的用户可直接覆盖升级，本地历史记录不会丢失；安装目录名可能仍显示为旧名称。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <img src="assets/icon.svg" alt="" />
+      <div><b>Cliply</b><small>Clip simply. Paste instantly.</small></div>
+    </div>
+    <div class="foot-meta">
+      <span>MIT License · Electron + React</span>
+      <a href="https://github.com/ghostcode/clipboard-manager">GitHub</a>
+      <a href="https://github.com/ghostcode/clipboard-manager/releases/latest">Releases</a>
+      <span>© <span id="year">2026</span> Cliply</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // 当前年份
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // 滚动入场
+  (function () {
+    var items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      items.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('in'); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    items.forEach(function (el, i) { el.style.transitionDelay = (i % 4) * 60 + 'ms'; io.observe(el); });
+  })();
+
+  // 界面示意的标签切换
+  (function () {
+    var tabs = document.querySelectorAll('.win-tabs button');
+    var cards = document.querySelectorAll('.win-card');
+    var statusLabel = document.getElementById('win-count');
+    var labelMap = { all: ' 全部: 24 条 ', text: ' 文本: 20 条 ', image: ' 图片: 4 条 ' };
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var kind = tab.dataset.tab;
+        tabs.forEach(function (t) {
+          var active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        cards.forEach(function (card) {
+          card.classList.toggle('hide', kind !== 'all' && card.dataset.kind !== kind);
+        });
+        if (statusLabel) statusLabel.textContent = labelMap[kind];
+      });
+    });
+  })();
+</script>
+</body>
+</html>
