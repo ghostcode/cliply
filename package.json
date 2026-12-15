@@ -62,7 +62,7 @@
     },
     "mac": {
       "target": "dmg",
-      "icon": "public/clipboard_flat_256.png"
+      "icon": "public/cliply-icon-1024.png"
     },
     "linux": {
       "target": "tar.gz",
