@@ -680,7 +680,8 @@
         var saved = localStorage.getItem(STORAGE_KEY);
         if (saved === 'zh' || saved === 'en') return saved;
       } catch (e) { /* file:// 或隐私模式下 localStorage 不可用 */ }
-      return (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+      // 默认中文，不跟随浏览器语言；仅手动切换后的选择会被记住
+      return 'zh';
     }
 
     function activeKind() {
