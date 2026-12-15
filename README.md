@@ -1,25 +1,42 @@
-# Cliply
+# Cliply · 轻贴
 
 > Clip simply. Paste instantly.
 
-跨平台的桌面粘贴板管理工具，支持文本和图片的历史记录管理。
+极简、轻量、高效的剪贴板管理工具。
+
+## 产品信息
+
+| 项目 | 内容 |
+|------|------|
+| 产品名 | Cliply |
+| 中文名 | 轻贴 |
+| Slogan | Clip simply. Paste instantly. |
+| 产品定位 | 极简、轻量、高效的剪贴板管理工具 |
+
+Cliply 常驻系统托盘，自动记录文本与图片历史，支持搜索、代码高亮、置顶、全键盘操作与中英双语界面；数据只存本地。
 
 ## 功能特性
 
-- 📋 **自动监听** - 自动记录系统粘贴板内容
-- 📝 **文本支持** - 支持纯文本和代码片段
-- 🖼️ **图片支持** - 支持 PNG、JPEG、GIF 等格式
-- 🔍 **快速复制** - 点击即可快速复制历史内容
-- 📊 **历史管理** - 支持查看、删除、清空历史记录
-- ⌨️ **快捷键** - 支持键盘快捷操作
-- 🖥️ **系统托盘** - 支持最小化到托盘
-- 🌐 **跨平台** - 支持 Windows、Mac、Linux
+- 📋 **自动监听** - 自动记录系统剪贴板内容
+- 📝 **文本支持** - 支持纯文本和代码片段，代码自动语法高亮
+- 🖼️ **图片支持** - 支持 PNG、JPEG、GIF 等格式，可缩放预览
+- 🔍 **搜索** - 即时搜索并高亮命中内容
+- 📌 **置顶** - 每类最多 3 条置顶，不因历史上限被淘汰
+- ⌨️ **全键盘操作** - 切标签、选项、复制、删除无需鼠标
+- 🖥️ **系统集成** - 全局快捷键、系统托盘、开机启动、窗口置顶
+- 🌐 **中英双语** - 界面语言可即时切换，托盘菜单同步
+- 🎨 **明暗主题** - 浅色 / 暗黑模式
+- 🌍 **跨平台** - 支持 Windows、macOS、Linux
 
 ## 快捷键
 
 | 快捷键 | 功能 |
 |--------|------|
-| `Ctrl/Cmd + Shift + V` | 显示/隐藏窗口 |
+| `Alt + V` | 显示 / 隐藏窗口（可在设置页自定义） |
+| `Ctrl/Cmd + F` | 聚焦搜索框 |
+| `← →` | 切换标签 |
+| `↑ ↓` | 选择条目 |
+| `Enter` | 复制选中项 |
 | `Delete` | 删除选中项 |
 
 ## 技术栈
@@ -41,14 +58,16 @@ npm run electron:dev
 ## 构建
 
 ```bash
-# 构建应用
-npm run electron:build
+# 类型检查 + 前端构建 + 打包客户端
+npm run build
 ```
 
-构建完成后，可执行文件将生成在 `release-v2` 目录下：
-- Windows: `release-v2/Cliply-Setup-1.0.0.exe`
+构建产物默认输出到 `release-v2`：
+- Windows: `release-v2/Cliply-Setup-1.0.0.exe`（NSIS 安装版，可自选安装目录）
 - Mac: `release-v2/*.dmg`
 - Linux: `release-v2/*.tar.gz`
+
+`npm run electron:build` 可跳过类型检查直接打包。宣传页位于 `site/`，为单文件静态页，无需构建，由 Vercel 在推送 `main` 后自动发布。
 
 ## 项目结构
 
@@ -59,9 +78,11 @@ clipboard-manager/
 │   └── preload.ts      # 预加载脚本
 ├── src/                # React 前端代码
 │   ├── components/     # React 组件
+│   ├── i18n/           # 中英双语文案与语言 Context
 │   ├── types/          # TypeScript 类型定义
 │   ├── App.tsx         # 应用入口
 │   └── main.tsx        # React 入口
+├── site/               # 宣传页（单文件静态页，Vercel 发布）
 ├── public/             # 静态资源
 ├── package.json        # 项目配置
 ├── SPEC.md            # 规格文档
