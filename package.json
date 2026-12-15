@@ -49,7 +49,8 @@
     "appId": "com.clipboard.manager",
     "productName": "Cliply",
     "directories": {
-      "output": "release-v2"
+      "output": "release-v2",
+      "buildResources": "installer"
     },
     "files": [
       "dist/**/*",
@@ -58,7 +59,7 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "public/clipboard_flat_256.png"
+      "icon": "icon.ico"
     },
     "mac": {
       "target": "dmg",
@@ -73,7 +74,12 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Cliply",
-      "artifactName": "Cliply-Setup-${version}.${ext}"
+      "artifactName": "Cliply-Setup-${version}.${ext}",
+      "installerIcon": "installerIcon.ico",
+      "uninstallerIcon": "uninstallerIcon.ico",
+      "installerSidebar": "installerSidebar.bmp",
+      "uninstallerSidebar": "uninstallerSidebar.bmp",
+      "installerHeader": "installerHeader.bmp"
     }
   }
 }
