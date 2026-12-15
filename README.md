@@ -64,8 +64,8 @@ npm run build
 
 构建产物默认输出到 `release-v2`：
 - Windows: `release-v2/Cliply-Setup-1.0.0.exe`（NSIS 安装版，可自选安装目录）
-- Mac: `release-v2/*.dmg`
-- Linux: `release-v2/*.tar.gz`
+- Mac: `release-v2/Cliply-1.0.0-{x64,arm64}.dmg`
+- Linux: `release-v2/Cliply-1.0.0.tar.gz`
 
 `npm run electron:build` 可跳过类型检查直接打包。宣传页位于 `site/`，为单文件静态页，无需构建，由 Vercel 在推送 `main` 后自动发布。
 

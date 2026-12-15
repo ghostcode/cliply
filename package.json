@@ -62,11 +62,13 @@
     },
     "mac": {
       "target": "dmg",
+      "arch": ["x64", "arm64"],
       "icon": "public/cliply-icon-1024.png"
     },
     "linux": {
       "target": "tar.gz",
-      "icon": "public/clipboard_flat_256.png"
+      "icon": "public/clipboard_flat_256.png",
+      "artifactName": "Cliply-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
