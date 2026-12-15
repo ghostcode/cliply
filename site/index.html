@@ -238,6 +238,34 @@
   .dl-box .cta-row { justify-content: center; margin-top: 30px; }
   .dl-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin-top: 30px; font-size: 12.5px; color: var(--text-3); }
   .dl-note { margin-top: 26px !important; font-size: 12px !important; color: var(--text-3) !important; line-height: 1.7; }
+  /* 平台下载面板 */
+  .dl-version { margin-top: 26px; font-size: 12.5px; color: var(--text-3); min-height: 18px; }
+  .dl-version b { color: var(--brand); font-weight: 600; }
+  .dl-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    max-width: 640px; margin: 20px auto 0; text-align: left;
+  }
+  .dl-item {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+    color: var(--text); text-decoration: none;
+    transition: border-color .15s ease-in-out, transform .15s ease-in-out, box-shadow .15s ease-in-out;
+  }
+  .dl-item:hover { border-color: var(--brand); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+  .dl-item:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .dl-item .os {
+    width: 34px; height: 34px; border-radius: 9px; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--brand-soft); color: var(--brand);
+  }
+  .dl-item .os svg { width: 18px; height: 18px; }
+  .dl-item .info { flex: 1; min-width: 0; }
+  .dl-item .info b { display: block; font-size: 13.5px; font-weight: 600; }
+  .dl-item .info small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--text-3); }
+  .dl-item .get { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; font-weight: 600; color: var(--brand); }
+  .dl-get-label { display: flex; align-items: center; gap: 5px; }
+  .dl-get-label svg { width: 13px; height: 13px; }
+  .dl-item .size { font-size: 11px; font-weight: 400; color: var(--text-3); }
 
   /* ---------- 页脚 ---------- */
   footer { border-top: 1px solid var(--border); padding: 36px 0 40px; }
@@ -255,8 +283,9 @@
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .reveal { opacity: 1; transform: none; transition: none; }
-    .btn:hover, .card:hover { transform: none; }
+    .btn:hover, .card:hover, .dl-item:hover { transform: none; }
     .window { transform: none; }
+    .dl-item { transition: none; }
   }
 
   /* ---------- 响应式 ---------- */
@@ -282,6 +311,7 @@
     .window { width: 100%; max-width: 340px; transform: none; }
     .cta-row .btn { flex: 1; }
     .dl-box { padding: 48px 20px 44px; border-radius: 18px; }
+    .dl-grid { grid-template-columns: 1fr; }
     .foot-in { justify-content: center; text-align: center; }
   }
 </style>
@@ -310,7 +340,7 @@
         <p class="slogan">Clip simply. Paste instantly.</p>
         <p class="lede" data-i18n-html="heroLede">Cliply 常驻系统托盘，自动记下每一次复制的文本与图片。想找回来的时候，按一下 <span class="mono">Alt+V</span> 就好。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/ghostcode/cliply/releases/latest">
+          <a class="btn btn-primary" data-dl-exe href="https://github.com/ghostcode/cliply/releases/latest">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
             <span data-i18n="heroCta">免费下载 Windows 版</span>
           </a>
@@ -428,13 +458,36 @@
       <div class="dl-box reveal">
         <img src="assets/icon.svg" alt="Cliply" />
         <h2 data-i18n="dlTitle">现在就开始，Clip simply.</h2>
-        <p data-i18n="dlLede">下载最新版 Windows 安装包，可自选安装目录。macOS 与 Linux 构建可从 Releases 页面获取。</p>
+        <p data-i18n="dlLede">选择你的系统直接下载，Windows 安装包可自选安装目录；全部版本与更新日志见 Releases 页面。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/ghostcode/cliply/releases/latest">
+          <a class="btn btn-primary" data-dl-exe href="https://github.com/ghostcode/cliply/releases/latest">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
             <span data-i18n="dlCta">下载最新版 .exe</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/ghostcode/cliply/releases" data-i18n="dlCtaAll">查看全部版本</a>
+        </div>
+        <div class="dl-version" id="dl-version" hidden></div>
+        <div class="dl-grid">
+          <a class="dl-item" data-asset="exe" href="https://github.com/ghostcode/cliply/releases/latest">
+            <span class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.2 10.5 4v7.5H3zM12 3.8 21 2.5v9H12zM3 13h7.5v7L3 18.8zM12 13h9v8.5L12 20.2z"/></svg></span>
+            <span class="info"><b data-i18n="dlWin">Windows</b><small data-i18n="dlWinSub">x64 · NSIS 安装版</small></span>
+            <span class="get"><span class="dl-get-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg><span data-i18n="dlGet">下载</span></span><span class="size"></span></span>
+          </a>
+          <a class="dl-item" data-asset="mac-arm" href="https://github.com/ghostcode/cliply/releases/latest">
+            <span class="os"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+            <span class="info"><b data-i18n="dlMacArm">macOS · Apple Silicon</b><small data-i18n="dlMacArmSub">M 系列芯片 · .dmg</small></span>
+            <span class="get"><span class="dl-get-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg><span data-i18n="dlGet">下载</span></span><span class="size"></span></span>
+          </a>
+          <a class="dl-item" data-asset="mac-x64" href="https://github.com/ghostcode/cliply/releases/latest">
+            <span class="os"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+            <span class="info"><b data-i18n="dlMacX64">macOS · Intel</b><small data-i18n="dlMacX64Sub">Intel 芯片 · .dmg</small></span>
+            <span class="get"><span class="dl-get-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg><span data-i18n="dlGet">下载</span></span><span class="size"></span></span>
+          </a>
+          <a class="dl-item" data-asset="linux" href="https://github.com/ghostcode/cliply/releases/latest">
+            <span class="os"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span>
+            <span class="info"><b data-i18n="dlLinux">Linux</b><small data-i18n="dlLinuxSub">x64 · .tar.gz</small></span>
+            <span class="get"><span class="dl-get-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg><span data-i18n="dlGet">下载</span></span><span class="size"></span></span>
+          </a>
         </div>
         <div class="dl-facts">
           <span>Windows 10 / 11 · x64</span><span data-i18n="factNsis">NSIS 安装版</span><span data-i18n="factFree">免费开源</span><span data-i18n="factAccount">无需账号</span>
@@ -517,10 +570,16 @@
         keyToggle: '显示 / 隐藏', keySearch: '搜索', keyTabs: '切换标签',
         keySelect: '选择条目', keyCopy: '复制', keyDelete: '删除',
         dlTitle: '现在就开始，Clip simply.',
-        dlLede: '下载最新版 Windows 安装包，可自选安装目录。macOS 与 Linux 构建可从 Releases 页面获取。',
+        dlLede: '选择你的系统直接下载，Windows 安装包可自选安装目录；全部版本与更新日志见 Releases 页面。',
         dlCta: '下载最新版 .exe', dlCtaAll: '查看全部版本',
         factNsis: 'NSIS 安装版', factFree: '免费开源', factAccount: '无需账号',
-        dlNote: '已安装旧版 ClipBoard Manager 的用户可直接覆盖升级，本地历史记录不会丢失；安装目录名可能仍显示为旧名称。'
+        dlNote: '已安装旧版 ClipBoard Manager 的用户可直接覆盖升级，本地历史记录不会丢失；安装目录名可能仍显示为旧名称。',
+        dlReleased: '发布于',
+        dlWin: 'Windows', dlWinSub: 'x64 · NSIS 安装版',
+        dlMacArm: 'macOS · Apple Silicon', dlMacArmSub: 'M 系列芯片 · .dmg',
+        dlMacX64: 'macOS · Intel', dlMacX64Sub: 'Intel 芯片 · .dmg',
+        dlLinux: 'Linux', dlLinuxSub: 'x64 · .tar.gz',
+        dlGet: '下载'
       },
       en: {
         metaTitle: 'Cliply — Clip simply. Paste instantly.',
@@ -557,10 +616,16 @@
         keyToggle: 'Show / hide', keySearch: 'Search', keyTabs: 'Switch tabs',
         keySelect: 'Select item', keyCopy: 'Copy', keyDelete: 'Delete',
         dlTitle: 'Get started, Clip simply.',
-        dlLede: 'Grab the latest Windows installer with a customizable install directory. macOS and Linux builds are available on the Releases page.',
+        dlLede: 'Pick your platform to download directly — the Windows installer lets you choose the install directory. All versions and changelogs are on the Releases page.',
         dlCta: 'Download latest .exe', dlCtaAll: 'All releases',
         factNsis: 'NSIS installer', factFree: 'Free & open source', factAccount: 'No account',
-        dlNote: 'Upgrading from the older ClipBoard Manager? Just install over it — your local history stays intact. The install folder may still show the old name.'
+        dlNote: 'Upgrading from the older ClipBoard Manager? Just install over it — your local history stays intact. The install folder may still show the old name.',
+        dlReleased: 'Released',
+        dlWin: 'Windows', dlWinSub: 'x64 · NSIS installer',
+        dlMacArm: 'macOS · Apple Silicon', dlMacArmSub: 'M-series chips · .dmg',
+        dlMacX64: 'macOS · Intel', dlMacX64Sub: 'Intel chips · .dmg',
+        dlLinux: 'Linux', dlLinuxSub: 'x64 · .tar.gz',
+        dlGet: 'Download'
       }
     };
 
@@ -575,6 +640,53 @@
     var cards = document.querySelectorAll('.win-card');
     var statusLabel = document.getElementById('win-count');
     var currentLang = 'zh';
+    var releaseData = null;
+    var versionEl = document.getElementById('dl-version');
+    var dlItems = document.querySelectorAll('.dl-item');
+    var exeButtons = document.querySelectorAll('[data-dl-exe]');
+
+    // 按产物文件名归类，不写死版本号，发新版时宣传页无需改动
+    function assetKind(name) {
+      if (/\.exe$/i.test(name)) return 'exe';
+      if (/-arm64\.dmg$/i.test(name)) return 'mac-arm';
+      if (/\.dmg$/i.test(name)) return 'mac-x64';
+      if (/\.tar\.gz$/i.test(name)) return 'linux';
+      return null;
+    }
+
+    function renderRelease() {
+      if (!releaseData) return;
+      var d = I18N[currentLang];
+      dlItems.forEach(function (item) {
+        var a = releaseData.assets[item.dataset.asset];
+        if (!a) return; // 缺少该平台产物时保留 /releases/latest 兜底链接
+        item.href = a.url;
+        var size = item.querySelector('.size');
+        if (size) size.textContent = Math.round(a.size / 1048576) + ' MB';
+      });
+      exeButtons.forEach(function (btn) {
+        if (releaseData.assets.exe) btn.href = releaseData.assets.exe.url;
+      });
+      if (versionEl && releaseData.tag) {
+        var b = document.createElement('b');
+        b.textContent = releaseData.tag;
+        versionEl.textContent = '';
+        versionEl.appendChild(b);
+        var dateText = '';
+        if (releaseData.date) {
+          try {
+            dateText = new Date(releaseData.date).toLocaleDateString(
+              currentLang === 'zh' ? 'zh-CN' : 'en-US',
+              { year: 'numeric', month: 'long', day: 'numeric' }
+            );
+          } catch (e) { /* 日期格式化失败时只显示版本号 */ }
+        }
+        versionEl.appendChild(document.createTextNode(
+          dateText ? ' · ' + d.dlReleased + ' ' + dateText : ''
+        ));
+        versionEl.hidden = false;
+      }
+    }
 
     function detectLang() {
       try {
@@ -623,6 +735,7 @@
       toggle.textContent = lang === 'zh' ? 'EN' : '中';
       toggle.setAttribute('aria-label', lang === 'zh' ? 'Switch to English' : '切换到中文');
       updateStatus();
+      renderRelease();
     }
 
     toggle.addEventListener('click', function () {
@@ -647,6 +760,27 @@
     });
 
     applyLang(detectLang());
+
+    // 从 GitHub Releases 读取最新版本与各平台直链；失败时保留静态 /releases/latest 链接
+    if ('fetch' in window) {
+      fetch('https://api.github.com/repos/ghostcode/cliply/releases/latest',
+        { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          if (!data || !data.assets || !data.assets.length) return;
+          var map = {};
+          data.assets.forEach(function (a) {
+            var k = assetKind(a.name);
+            if (k && a.browser_download_url) map[k] = { url: a.browser_download_url, size: a.size || 0 };
+          });
+          releaseData = { tag: data.tag_name, date: data.published_at, assets: map };
+          renderRelease();
+        })
+        .catch(function () { /* 离线 / API 限流 / file:// 下静默降级 */ });
+    }
   })();
 </script>
 </body>

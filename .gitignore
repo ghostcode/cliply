@@ -5,3 +5,4 @@ node_modules
 /release*
 dev.log
 .workbuddy/
+.playwright-cli/
