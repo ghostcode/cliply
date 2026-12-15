@@ -39,10 +39,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # --publish never：electron-builder 在 CI 上检测到 GH_TOKEN 时会自行发布，
-      # 这里统一交给 release job 的 action-gh-release，避免重复上传
+      # macOS 同时产出 x64 与 arm64 两个 dmg；arch 需通过 CLI 指定（electron-builder 24 无 mac.arch 字段）
       - name: Build installer
-        run: npm run build -- --publish never
+        run: npm run build -- --publish never ${{ matrix.os == 'macos-latest' && '--x64 --arm64' || '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

@@ -62,7 +62,6 @@
     },
     "mac": {
       "target": "dmg",
-      "arch": ["x64", "arm64"],
       "icon": "public/cliply-icon-1024.png"
     },
     "linux": {
