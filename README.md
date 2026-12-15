@@ -69,6 +69,18 @@ npm run build
 
 `npm run electron:build` 可跳过类型检查直接打包。宣传页位于 `site/`，为单文件静态页，无需构建，由 Vercel 在推送 `main` 后自动发布。
 
+### 安装向导图标
+
+`installer/` 是 electron-builder 的 `buildResources` 目录，存放 Windows NSIS 安装过程的品牌图标（均由 `public/icon.svg` 生成，与宣传页 logo 一致）：
+
+| 文件 | 用途 | 尺寸 |
+|---|---|---|
+| `icon.ico` / `installerIcon.ico` / `uninstallerIcon.ico` | 应用、安装程序、卸载程序图标 | 16–256px 多尺寸 ICO |
+| `installerSidebar.bmp` / `uninstallerSidebar.bmp` | 欢迎页、完成页左侧大图 | 164×314 |
+| `installerHeader.bmp` | 向导页右上角图 | 150×57 |
+
+NSIS 位图必须是 24bpp BMP，ICO 为 32bpp BMP-DIB 格式；修改 `public/icon.svg` 后需重新生成这些资源。
+
 ## 发布
 
 推送 `v*` 标签会触发 `.github/workflows/release.yml`：在 Windows / macOS / Linux 三个 runner 上分别构建安装包，产物统一上传到该标签的 GitHub Release。
@@ -97,6 +109,7 @@ cliply/
 │   └── main.tsx        # React 入口
 ├── site/               # 宣传页（单文件静态页，Vercel 发布）
 ├── .github/workflows/  # 打 tag 自动打包并发布 Release
+├── installer/          # NSIS 安装向导品牌图标资源（buildResources）
 ├── public/             # 静态资源
 ├── package.json        # 项目配置
 ├── SPEC.md            # 规格文档
