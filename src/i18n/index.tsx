@@ -102,7 +102,8 @@ const zh = {
   clearConfirmTitle: '确认清空',
   clearConfirmBody: '确定要清空全部粘贴板内容吗？此操作不可恢复。',
   cancel: '取消',
-  confirm: '确定'
+  confirm: '确定',
+  aboutVersion: '版本'
 } as const
 
 const en: Record<keyof typeof zh, string> = {
@@ -194,7 +195,8 @@ const en: Record<keyof typeof zh, string> = {
   clearConfirmTitle: 'Clear everything?',
   clearConfirmBody: 'Clear all clipboard history? This cannot be undone.',
   cancel: 'Cancel',
-  confirm: 'Confirm'
+  confirm: 'Confirm',
+  aboutVersion: 'Version'
 }
 
 export type MsgKey = keyof typeof zh

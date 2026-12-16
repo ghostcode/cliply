@@ -22,6 +22,10 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
   const [closeBehavior, setCloseBehavior] = useState('minimize')
   const [autoLaunch, setAutoLaunch] = useState(false)
   const [showConfirmClear, setShowConfirmClear] = useState(false)
+  // 构建期注入的版本号作为兜底，安装后以 app.getVersion() 为准
+  const [appVersion, setAppVersion] = useState(
+    typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : ''
+  )
   const { t, lang, setLang } = useI18n()
 
   const handleLanguageChange = (next: Lang) => {
@@ -42,6 +46,11 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
         }
       })
       window.electronAPI.getPlatform().then((p) => setPlatform(p))
+      if (window.electronAPI.getAppVersion) {
+        window.electronAPI.getAppVersion().then((v) => {
+          if (v) setAppVersion(v)
+        }).catch(() => { /* 保留构建期版本号 */ })
+      }
     }
   }, [])
 
@@ -348,6 +357,11 @@ function SettingsPage({ onBack, isMonitoring, onToggleMonitor, onClearAll, alway
               <span className="text-sm font-medium text-gray-700 dark:text-gray-200">Cliply</span>
             </div>
             <p className="mt-1 text-xs italic text-gray-400 dark:text-gray-500">Clip simply. Paste instantly.</p>
+            {appVersion && (
+              <p className="mt-2 text-xs font-mono text-gray-400 dark:text-gray-500">
+                {t('aboutVersion')} v{appVersion}
+              </p>
+            )}
           </div>
         </div>
       </main>

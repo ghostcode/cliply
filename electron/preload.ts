@@ -55,7 +55,8 @@ const electronAPI = {
   setTheme: (theme: string): Promise<boolean> => ipcRenderer.invoke('set-theme', theme),
   setAutoLaunch: (enabled: boolean): Promise<boolean> => ipcRenderer.invoke('set-auto-launch', enabled),
   setLanguage: (language: 'zh' | 'en'): Promise<boolean> => ipcRenderer.invoke('set-language', language),
-  getPlatform: (): Promise<string> => ipcRenderer.invoke('get-platform')
+  getPlatform: (): Promise<string> => ipcRenderer.invoke('get-platform'),
+  getAppVersion: (): Promise<string> => ipcRenderer.invoke('get-app-version')
 }
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI)

@@ -3,8 +3,15 @@ import react from '@vitejs/plugin-react'
 import electron from 'vite-plugin-electron'
 import renderer from 'vite-plugin-electron-renderer'
 import path from 'path'
+import pkg from './package.json'
+
+// 版本号唯一来源是 package.json；release.mjs 递增版本后构建会自动带上新版本号
+const APP_VERSION = pkg.version
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_VERSION)
+  },
   plugins: [
     react(),
     electron([
