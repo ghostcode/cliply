@@ -1,1 +1,86 @@
-©rX©n†«vf§j«½êìŠ‰õ×G^±Êâ¦Ø¨œ)b¦\‚–*lŠjeÈö¬µè§²Ö§¶\¦j)İŠË^•ç-®‰ÿ™¨§Ë®*m±×¯¾+^nè¥vÛ¾+^nè¥ué^rÚè»¢•×«­é^jÇ§¡×¬r¸©¶ÏëzWš±é£²šŞ¾'°¾+^¦·¯‰ì•ç-®‰İz÷(Ë«­éí—+âµìŠÚ'†Ûiÿùhq©a¢Ëy×½Ş•ç-®‰Ş•ç-®‰Ûº)]¾+^nè¥ué^rÚè»¢•×«‘ì°¢·lrX©n†«ué^rÚè·šrÖ®¶+–'ÇŒ!7^¥éİzw"zËr¥ë?q©ïjÇ(÷­¶-}ÑÆ§½«¢wŞ¶Øµ÷‡¥yËk¢yhƒuzWœ¶º'²Ú+{Í´†(!–(!¶;5×]uuëÃz—§uéÜ‰ë-Ê—¬ş·šrİ|Û®­Ê—¬ş·šr×h›_6Ûkâµèìş™n‚)ëy§-ãmZºÚ)­çâÅêõÓ|r‰ÜººŞÙróm•ç-®‰ö÷]•ç-®‰Ûº)]z½¸×}Ş•ç-®‰éiÉêõï]©h‰Ê7ÓZh²×,³Î7æ·šrİ|ÛJŞiË]¢m|ÛK!jºtßmj)pŠw\²ÍøÖÜ©zÇ+Š›yãkâµîuêø­z™n‚)Ş•ç-®‰ôÛÎ/Š×©–è"é^rÚè·§uêŞ¯Mxç¢¶‰ûÛFîŠWZ¦’r‰œ–*[¡ªİ™©Úêé®‡nrÓZ™à¥Š™rv*ŞrÚ+‰ë(ºÚn¶·¥y«¿fîŠWQzÊ.­Ç¬Š{-jY^­ø¥zÇb²ßÿv+-zWœ¶º'ÿúZrF z;(Ÿ§µªàzÙìŠÈœ¢xœ¢xœ¢fœµªàz×f‚'(››–'?rX©n†«uùZ·]6â™à–)îÆÖ«ëmj¸3‰Ê'¦æå‰ÏÜ–*[¡ªİ~V­Û©«¶'ÚrÓZ™à¥Š™r½êìŠ‰ŞÆÙìŠÊ'x)brGÚ–Çš–Z0N€¡jx"{-jYZ¶*'*ŞrÚ+ÊÚîzÈh®×.´Ö¦x)b¦\š®ØŸiËMjg‚–*eÉ'­º›Ş®È¨ìmŠ{-jY^¬‡()ìµ©ez²¢xœ¢éâËZ–W«!Ê'ºx§²Ö¥•êÈr‰ârˆ§²Ö¥•êÒ‰×›j¸§²Ö¥•êÒ‰×›j¶æ¦éâËZ–W«J'^mªî)ìµ©ez´¢uæÚ­¹©Š{-jY^¬wšuêâËZ–W«æz¶æ
+{
+  "name": "clipboard-manager",
+  "version": "1.1.0",
+  "description": "Cliply - Clip simply. Paste instantly.",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build && electron-builder",
+    "release": "node scripts/release.mjs",
+    "preview": "vite preview",
+    "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
+    "electron:build": "vite build && electron-builder"
+  },
+  "keywords": [
+    "clipboard",
+    "electron",
+    "react"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@types/canvas-confetti": "^1.9.0",
+    "canvas-confetti": "^1.9.4",
+    "electron-log": "^5.1.1",
+    "electron-store": "^8.2.0",
+    "highlight.js": "^11.11.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.66",
+    "@types/react-dom": "^18.2.22",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.18",
+    "concurrently": "^8.2.2",
+    "electron": "^29.1.0",
+    "electron-builder": "^24.13.3",
+    "electron-packager": "^17.1.2",
+    "png-to-ico": "^3.0.1",
+    "postcss": "^8.4.35",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "sharp": "^0.34.5",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.4.2",
+    "vite": "^5.1.6",
+    "vite-plugin-electron": "^0.28.4",
+    "vite-plugin-electron-renderer": "^0.14.5",
+    "wait-on": "^7.2.0"
+  },
+  "build": {
+    "appId": "com.clipboard.manager",
+    "productName": "Cliply",
+    "directories": {
+      "output": "release-v2",
+      "buildResources": "installer"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "public/clipboard_flat_1024.png"
+    },
+    "linux": {
+      "target": "tar.gz",
+      "icon": "public/clipboard_flat_256.png",
+      "artifactName": "Cliply-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Cliply",
+      "artifactName": "Cliply-Setup-${version}.${ext}",
+      "installerIcon": "installerIcon.ico",
+      "uninstallerIcon": "uninstallerIcon.ico",
+      "installerSidebar": "installerSidebar.bmp",
+      "uninstallerSidebar": "uninstallerSidebar.bmp",
+      "installerHeader": "installerHeader.bmp"
+    }
+  }
+}
