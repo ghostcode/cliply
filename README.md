@@ -62,10 +62,10 @@ npm run electron:dev
 npm run build
 ```
 
-构建产物默认输出到 `release-v2`：
-- Windows: `release-v2/Cliply-Setup-1.0.0.exe`（NSIS 安装版，可自选安装目录）
-- Mac: `release-v2/Cliply-1.0.0.dmg`（Intel x64）与 `release-v2/Cliply-1.0.0-arm64.dmg`（Apple Silicon）
-- Linux: `release-v2/Cliply-1.0.0.tar.gz`
+构建产物默认输出到 `release-v2`，`<version>` 取自 `package.json`：
+- Windows: `release-v2/Cliply-Setup-<version>.exe`（NSIS 安装版，可自选安装目录）
+- Mac: `release-v2/Cliply-<version>.dmg`（Intel x64）与 `release-v2/Cliply-<version>-arm64.dmg`（Apple Silicon）
+- Linux: `release-v2/Cliply-<version>.tar.gz`
 
 `npm run electron:build` 可跳过类型检查直接打包。宣传页位于 `site/`，为单文件静态页，无需构建，由 Vercel 在推送 `main` 后自动发布。
 
@@ -83,11 +83,36 @@ NSIS 位图必须是 24bpp BMP（白底 + 基准图标 + 橙色装饰线），IC
 
 ## 发布
 
-推送 `v*` 标签会触发 `.github/workflows/release.yml`：在 Windows / macOS / Linux 三个 runner 上分别构建安装包，产物统一上传到该标签的 GitHub Release。
+### 构建发布版本
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+npm run release
+```
+
+脚本会读取最新的 `v*` 标签作为基准，根据「自该标签以来的提交 + 工作区改动」自动递增语义化版本，并把 Windows 安装包构建到 `site/downloads/`：
+
+| 判定 | 条件 | 示例 |
+|---|---|---|
+| `major` | `BREAKING CHANGE`、`type!:`、破坏性 / 不兼容 | `1.0.0 → 2.0.0` |
+| `minor` | `feat:`、新增功能 / 新功能 / feature | `1.0.0 → 1.1.0` |
+| `patch` | 其余改动（修复、文档、宣传页、图标、CI、构建配置） | `1.0.0 → 1.0.1` |
+| 不发版 | 自基准标签以来无任何改动 | — |
+
+完整链路：更新 `package.json` / `package-lock.json` 版本号 → `tsc` + `vite build` → `electron-builder --win --x64` 输出 `Cliply-Setup-<version>.exe` 到 `site/downloads/` → 提交版本改动 → 打 `v<version>` 标签并推送 → `release.yml` 构建三平台并发布 Release → `sync-assets.yml` 把四个安装包同步回 `site/downloads/`，调用 `scripts/site-links.mjs` 改写宣传页 6 处下载链接与文件大小、清理旧版本包。
+
+大文件始终由 Actions runner 上传，本地只推送文本改动；页面链接也等四包齐全后再切换，避免线上断链。
+
+```bash
+npm run release -- --dry-run      # 只看版本判定与执行计划，不改文件
+npm run release -- --no-publish   # 本地构建并提交，不打标签、不推送
+npm run release -- --bump=minor   # 手动指定递增级别，覆盖自动判定
+```
+
+### 手动打标签
+
+```bash
+git tag v<version>
+git push origin v<version>
 ```
 
 也可在 GitHub Actions 页面手动运行 `Release` 工作流并填入已存在的标签名。标签名含 `-`（如 `v1.0.0-beta.1`）时会被标记为预发布。
@@ -107,8 +132,9 @@ cliply/
 │   ├── types/          # TypeScript 类型定义
 │   ├── App.tsx         # 应用入口
 │   └── main.tsx        # React 入口
-├── site/               # 宣传页（单文件静态页，Vercel 发布）
-├── .github/workflows/  # 打 tag 自动打包并发布 Release
+├── site/               # 宣传页（单文件静态页 + downloads/ 安装包，Vercel 发布）
+├── .github/workflows/  # 打 tag 自动打包、发布 Release、同步安装包到站点
+├── scripts/            # release.mjs（版本判定与发布）、site-links.mjs（下载链接同步）
 ├── installer/          # NSIS 安装向导品牌图标资源（buildResources）
 ├── public/             # 静态资源
 ├── package.json        # 项目配置

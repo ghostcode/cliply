@@ -24,6 +24,11 @@ jobs:
         with:
           ref: main
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - name: Download installers from Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -37,13 +42,19 @@ jobs:
           echo "Downloaded:"
           ls -lh site/downloads
 
+      # 按实际文件改写宣传页 6 处下载链接与大小，并清理旧版本安装包
+      - name: Sync site links
+        env:
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: node scripts/site-links.mjs "$TAG" --prune
+
       - name: Commit and push
         env:
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/downloads
+          git add -A
           if git diff --cached --quiet; then
             echo "Installers already in sync, nothing to commit."
             exit 0

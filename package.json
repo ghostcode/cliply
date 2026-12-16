@@ -1,11 +1,12 @@
 {
   "name": "clipboard-manager",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cliply - Clip simply. Paste instantly.",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build && electron-builder",
+    "release": "node scripts/release.mjs",
     "preview": "vite preview",
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
     "electron:build": "vite build && electron-builder"
