@@ -285,8 +285,12 @@ if (localTree === remoteTree) {
     '.github/workflows/release.yml', '.github/workflows/sync-assets.yml'
   ];
   const entries = SYNC_FILES.map(p => {
-    const content = git('cat-file', 'blob', 'HEAD:' + p);
-    const blob = api('POST', '/git/blobs', { content: content.toString('base64'), encoding: 'base64' });
+    // 必须用 Buffer 读取原始字节再 base64：字符串.toString('base64') 会原样返回文本，
+    // GitHub 会把这段文本当 base64 解码，写进仓库的就是乱码（曾导致工作流解析失败）。
+    const r = spawnSync('git', ['cat-file', 'blob', 'HEAD:' + p],
+      { cwd: ROOT, stdio: 'pipe', maxBuffer: 20 * 1024 * 1024 });
+    if (r.status !== 0) { console.error('读取 blob 失败: ' + p); process.exit(1); }
+    const blob = api('POST', '/git/blobs', { content: r.stdout.toString('base64'), encoding: 'base64' });
     if (!blob.sha) { console.error('创建 blob 失败: ' + p); process.exit(1); }
     return { path: p, mode: '100644', type: 'blob', sha: blob.sha };
   });
