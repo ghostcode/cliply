@@ -3,8 +3,18 @@ import react from '@vitejs/plugin-react'
 import electron from 'vite-plugin-electron'
 import renderer from 'vite-plugin-electron-renderer'
 import path from 'path'
+import { readFileSync } from 'node:fs'
+
+// 版本号唯一来源是 package.json；release.mjs 递增版本后构建会自动带上新版本号。
+// 用 cwd 读取而非 import，避免 Vite 把配置打包到临时目录时解析路径出错。
+const APP_VERSION: string = JSON.parse(
+  readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8')
+).version
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_VERSION)
+  },
   plugins: [
     react(),
     electron([

@@ -504,6 +504,13 @@ ipcMain.handle('get-platform', () => {
   return process.platform
 })
 
+// 打包后 app.getVersion() 读取的是随包发布的 package.json，是版本号最权威的来源
+ipcMain.handle('get-app-version', () => {
+  const version = app.getVersion()
+  log.info('应用版本:', version)
+  return version
+})
+
 // 扩展 app 类型
 declare module 'electron' {
   interface App {

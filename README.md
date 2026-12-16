@@ -98,7 +98,7 @@ npm run release
 | `patch` | 其余改动（修复、文档、宣传页、图标、CI、构建配置） | `1.0.0 → 1.0.1` |
 | 不发版 | 自基准标签以来无任何改动 | — |
 
-完整链路：更新 `package.json` / `package-lock.json` 版本号 → `tsc` + `vite build` → `electron-builder --win --x64` 输出 `Cliply-Setup-<version>.exe` 到 `site/downloads/` → 提交版本改动 → 打 `v<version>` 标签并推送 → `release.yml` 构建三平台并发布 Release → `sync-assets.yml` 把四个安装包同步回 `site/downloads/`，调用 `scripts/site-links.mjs` 改写宣传页 6 处下载链接与文件大小、清理旧版本包。
+完整链路：更新 `package.json` / `package-lock.json` 版本号 → `tsc` + `vite build`（注入 `__APP_VERSION__`）→ `electron-builder --win --x64` 输出 `Cliply-Setup-<version>.exe` 到 `site/downloads/` → 提交版本改动 → 打 `v<version>` 标签并推送 → `release.yml` 构建三平台并发布 Release → `sync-assets.yml` 把四个安装包同步回 `site/downloads/`，调用 `scripts/site-links.mjs` 改写宣传页 6 处下载链接与文件大小、生成 `latest.json` 并清理旧版本包。
 
 大文件始终由 Actions runner 上传，本地只推送文本改动；页面链接也等四包齐全后再切换，避免线上断链。
 
@@ -106,6 +106,22 @@ npm run release
 npm run release -- --dry-run      # 只看版本判定与执行计划，不改文件
 npm run release -- --no-publish   # 本地构建并提交，不打标签、不推送
 npm run release -- --bump=minor   # 手动指定递增级别，覆盖自动判定
+```
+
+### 版本号与下载链接
+
+版本号只有一处来源：`package.json` 的 `version`（`npm run release` 自动递增）。构建时它同时进入三处：
+
+| 位置 | 机制 |
+|---|---|
+| 安装包文件名 / NSIS 版本信息 | electron-builder 读取 `package.json`，产物为 `Cliply-Setup-<version>.exe` 等 |
+| 应用内显示 | `vite.config.ts` 注入 `__APP_VERSION__` 兜底；安装后以主进程 `app.getVersion()`（IPC `get-app-version`）为准，设置页底部显示「版本 vX.Y.Z」 |
+| 宣传页下载链接 | `scripts/site-links.mjs` 生成 `site/downloads/latest.json`，页面运行时据此把 6 处 `href` / `download` / 大小改写到最新版本 |
+
+`latest.json` 记录 `version`、`tag` 和四个平台的 `file` / `size`，与 `site/downloads/` 里的实际文件由同一脚本同步生成。宣传页优先读取它；`file://` 或离线时回退到 HTML 中由该脚本写入的静态链接。版本行与发布日期仍从 GitHub Releases API 补充，API 失败只影响日期显示，不影响下载。
+
+```bash
+node scripts/site-links.mjs v1.0.1 --prune   # 改写链接、生成 latest.json 并清理旧包（需四平台齐全）
 ```
 
 ### 手动打标签
@@ -132,9 +148,9 @@ cliply/
 │   ├── types/          # TypeScript 类型定义
 │   ├── App.tsx         # 应用入口
 │   └── main.tsx        # React 入口
-├── site/               # 宣传页（单文件静态页 + downloads/ 安装包，Vercel 发布）
+├── site/               # 宣传页（单文件静态页 + downloads/ 安装包与 latest.json，Vercel 发布）
 ├── .github/workflows/  # 打 tag 自动打包、发布 Release、同步安装包到站点
-├── scripts/            # release.mjs（版本判定与发布）、site-links.mjs（下载链接同步）
+├── scripts/            # release.mjs（版本判定与发布）、site-links.mjs（下载链接与 latest.json 同步）
 ├── installer/          # NSIS 安装向导品牌图标资源（buildResources）
 ├── public/             # 静态资源
 ├── package.json        # 项目配置

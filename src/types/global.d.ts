@@ -43,12 +43,15 @@ export interface ElectronAPI {
   setAutoLaunch: (enabled: boolean) => Promise<boolean>
   setLanguage: (language: 'zh' | 'en') => Promise<boolean>
   getPlatform: () => Promise<string>
+  getAppVersion: () => Promise<string>
 }
 
 declare global {
   interface Window {
     electronAPI: ElectronAPI
   }
+  // vite.config.ts 注入的构建期版本号，作为非 Electron 环境下的兜底
+  const __APP_VERSION__: string
 }
 
 export {}

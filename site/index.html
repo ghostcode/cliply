@@ -643,8 +643,11 @@
     var releaseData = null;
     var versionEl = document.getElementById('dl-version');
     var dlItems = document.querySelectorAll('.dl-item');
+    // 6 个下载入口：2 个主 CTA（data-dl-exe）+ 4 个平台卡片（data-asset）
+    var dlLinks = document.querySelectorAll('[data-dl-exe], [data-asset]');
 
-    // 安装包随站点一同发布，大小固定；版本行仍从 Releases API 获取，取不到就隐藏
+    // 安装包随站点一同发布，HTML 里的 href 是构建期写入的兜底链接；
+    // 运行时会读取 downloads/latest.json 把链接改写到最新版本（见 applyLatest）。
     var LOCAL_SIZES = { exe: '75 MB', 'mac-arm': '92 MB', 'mac-x64': '97 MB', linux: '96 MB' };
     dlItems.forEach(function (item) {
       var size = item.querySelector('.size');
@@ -672,6 +675,28 @@
           dateText ? ' · ' + d.dlReleased + ' ' + dateText : ''
         ));
         versionEl.hidden = false;
+      }
+    }
+
+    // 依据 downloads/latest.json 把 6 处下载链接、下载文件名与大小指向最新版本。
+    // 清单由 scripts/site-links.mjs 在每次同步安装包时生成，与站内文件始终一致。
+    function applyLatest(manifest) {
+      if (!manifest || !manifest.assets) return;
+      dlLinks.forEach(function (a) {
+        var key = a.hasAttribute('data-dl-exe') ? 'exe' : a.dataset.asset;
+        var item = manifest.assets[key];
+        if (!item || typeof item.file !== 'string') return;
+        // 只接受站内安装包文件名，避免清单被篡改后指向外部地址
+        if (!/^[A-Za-z0-9._+-]+$/.test(item.file)) return;
+        a.setAttribute('href', 'downloads/' + item.file);
+        a.setAttribute('download', item.file);
+        var sizeEl = a.querySelector('.size');
+        if (sizeEl && item.size) sizeEl.textContent = item.size;
+      });
+      // 离线 / API 限流时至少能显示版本号，日期由 Releases API 补充
+      if (manifest.version && !releaseData) {
+        releaseData = { tag: 'v' + String(manifest.version).replace(/^v/, '') };
+        renderRelease();
       }
     }
 
@@ -749,7 +774,18 @@
 
     applyLang(detectLang());
 
-    // 仅用于显示版本号与发布日期；安装包直链全在站点内，API 失败不影响下载
+    // 下载链接始终指向站点内最新版本：优先读同源清单，失败时保留 HTML 兜底链接
+    if ('fetch' in window) {
+      fetch('downloads/latest.json', { cache: 'no-cache' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(applyLatest)
+        .catch(function () { /* file:// / 离线时保留构建期兜底链接 */ });
+    }
+
+    // 仅用于补足版本号与发布日期；安装包直链全在站点内，API 失败不影响下载
     if ('fetch' in window) {
       fetch('https://api.github.com/repos/ghostcode/cliply/releases/latest',
         { headers: { 'Accept': 'application/vnd.github+json' } })

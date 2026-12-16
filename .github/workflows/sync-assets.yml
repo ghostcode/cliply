@@ -42,7 +42,7 @@ jobs:
           echo "Downloaded:"
           ls -lh site/downloads
 
-      # 按实际文件改写宣传页 6 处下载链接与大小，并清理旧版本安装包
+      # 按实际文件改写宣传页 6 处下载链接与大小、生成 latest.json，并清理旧版本安装包
       - name: Sync site links
         env:
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
