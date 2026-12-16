@@ -40,6 +40,46 @@ function run(cmd, argv, opts = {}) {
 const git = (...a) => run('git', a);
 const log = (...a) => console.log(...a);
 
+/* ---------- 0. GitHub API 通道 ---------- */
+// 本地 git push 常被代理重置，且 API 复刻提交会造成「内容相同但 SHA 不同」，
+// 因此发布统一走 Git Data API：比较 tree 决定是否复刻提交，再直接创建远程标签。
+const REPO = 'ghostcode/cliply';
+const cred = spawnSync('git', ['credential', 'fill'], {
+  cwd: ROOT, input: 'protocol=https\nhost=github.com\n\n', encoding: 'utf8'
+});
+const TOKEN = (cred.stdout || '').split('\n').find(l => l.startsWith('password='));
+if (!TOKEN) {
+  console.error('未找到 GitHub 凭据，无法发布');
+  process.exit(1);
+}
+const API_TMP = path.join(process.env.TEMP || '/tmp', 'cliply-release-api.json');
+
+function curl(args, tries = 4) {
+  for (let i = 0; i < tries; i++) {
+    const r = spawnSync('curl', ['-sS', '--max-time', '60', '--ssl-no-revoke', ...args],
+      { cwd: ROOT, encoding: 'utf8', stdio: 'pipe', maxBuffer: 20 * 1024 * 1024 });
+    if (r.status === 0) return r.stdout || '';
+    if (i === tries - 1) {
+      console.error('GitHub API 请求失败: ' + (r.stderr || '').slice(-500));
+      process.exit(1);
+    }
+  }
+}
+function api(method, p, body) {
+  const args = ['-X', method, '-H', 'Authorization: Bearer ' + (TOKEN || '').slice(9).trim(),
+    '-H', 'Accept: application/vnd.github+json'];
+  if (body !== undefined) {
+    fs.writeFileSync(API_TMP, JSON.stringify(body));
+    args.push('-H', 'Content-Type: application/json', '--data-binary', '@' + API_TMP);
+  }
+  args.push('https://api.github.com/repos/' + REPO + p);
+  const out = curl(args);
+  try { return JSON.parse(out); } catch (e) {
+    console.error('GitHub API 返回异常: ' + out.slice(0, 400));
+    process.exit(1);
+  }
+}
+
 /* ---------- 1. 找到基准版本 ---------- */
 function parseVer(s) {
   const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(s);
@@ -123,6 +163,22 @@ const next = level === 'major'
 log(`\n版本判定: ${baseVersion} → ${next}  [${level.toUpperCase()}]`);
 log(`依据: ${reason}\n`);
 
+// 防止重复执行：远程最新标签若尚未生成 Release，说明上一轮 CI 还在发布，不另起新版本
+if (!DRY) {
+  const refs = api('GET', '/git/matching-refs/tags/');
+  const remoteTags = (Array.isArray(refs) ? refs : [])
+    .map(r => parseVer(r.ref.replace('refs/tags/', ''))).filter(Boolean).sort(cmpVer);
+  const latestRemote = remoteTags[remoteTags.length - 1];
+  if (latestRemote) {
+    const tagName = 'v' + (latestRemote.raw.startsWith('v') ? latestRemote.raw.slice(1) : latestRemote.raw);
+    const rel = api('GET', '/releases/tags/' + tagName);
+    if (!rel.id) {
+      log(`${tagName} 的 Release 尚未生成（CI 正在发布），本次不重复发版。`);
+      process.exit(0);
+    }
+  }
+}
+
 /* ---------- 4. 执行计划 ---------- */
 const TMP = path.join(ROOT, `release-${Date.now()}`);
 const plan = [
@@ -131,7 +187,7 @@ const plan = [
   `electron-builder --win --x64 输出到临时目录 ${path.basename(TMP)}`,
   `复制 Cliply-Setup-${next}.exe 到 site/downloads/`,
   `提交版本改动（不含 site/downloads 大文件与宣传页链接）`,
-  NO_PUBLISH ? '（--no-publish）跳过打标签与推送' : `打标签 v${next} 并推送 main + v${next}，由 CI 补齐三平台安装包`,
+  NO_PUBLISH ? '（--no-publish）跳过打标签与推送' : `经 Git Data API 对齐 main 并创建远程标签 v${next}，由 CI 补齐三平台安装包`,
   'CI 的 sync-assets 工作流在四包齐全后统一更新宣传页链接、大小并清理旧版'
 ];
 plan.forEach((s, i) => log(`  ${i + 1}. ${s}`));
@@ -205,15 +261,51 @@ if (NO_PUBLISH) {
   process.exit(0);
 }
 
-git('tag', `v${next}`);
-const PUSH = ['-c', 'http.proxy=', '-c', 'http.schannelCheckRevoke=false'];
-try {
-  git(...PUSH, 'push', 'origin', 'main');
-  git(...PUSH, 'push', 'origin', `v${next}`);
-  log(`\n已推送 main 与 v${next}，CI 将构建三平台安装包并同步到 site/downloads/。`);
-} catch (e) {
-  log('\n推送失败，本地改动与标签均已就绪。可稍后重试:');
-  log(`  git -c http.proxy= -c http.schannelCheckRevoke=false push origin main`);
-  log(`  git -c http.proxy= -c http.schannelCheckRevoke=false push origin v${next}`);
-  process.exit(1);
+/* ---------- 8. 通过 Git Data API 发布 ---------- */
+const tagRef = `refs/tags/v${next}`;
+const existing = api('GET', `/git/matching-refs/tags/v${next}`);
+if (Array.isArray(existing) && existing.some(r => r.ref === tagRef)) {
+  log(`\n远程标签 v${next} 已存在，未做任何改动（版本号可能被重复执行跳过）。`);
+  process.exit(0);
 }
+
+const main = api('GET', '/git/ref/heads/main').object.sha;
+const remoteTree = api('GET', '/git/commits/' + main).tree.sha;
+const localTree = git('rev-parse', 'HEAD^{tree}').trim();
+let publishSha = main;
+
+if (localTree === remoteTree) {
+  log(`  远程 main 内容与本地一致（tree ${localTree.slice(0, 7)}），无需推送`);
+} else {
+  // 远程 tree 可能含 CI 同步进来的安装包与页面改动，不能整 tree 覆盖；
+  // 只把版本相关的文本文件以 base_tree 方式合入远程。
+  const SYNC_FILES = [
+    'package.json', 'package-lock.json', 'README.md',
+    'scripts/release.mjs', 'scripts/site-links.mjs',
+    '.github/workflows/release.yml', '.github/workflows/sync-assets.yml'
+  ];
+  const entries = SYNC_FILES.map(p => {
+    const content = git('cat-file', 'blob', 'HEAD:' + p);
+    const blob = api('POST', '/git/blobs', { content: content.toString('base64'), encoding: 'base64' });
+    if (!blob.sha) { console.error('创建 blob 失败: ' + p); process.exit(1); }
+    return { path: p, mode: '100644', type: 'blob', sha: blob.sha };
+  });
+  const tree = api('POST', '/git/trees', { base_tree: remoteTree, tree: entries });
+  if (!tree.sha) { console.error('创建远程 tree 失败: ' + JSON.stringify(tree).slice(0, 400)); process.exit(1); }
+  const head = git('cat-file', '-p', 'HEAD');
+  const message = head.split('\n\n').slice(1).join('\n\n').trim();
+  const ts = /^author .* (\d+) [+-]\d{4}$/m.exec(head)[1];
+  const who = { name: 'xiezi', email: 'ghostcode521@gmail.com', date: new Date(Number(ts) * 1000).toISOString() };
+  const commit = api('POST', '/git/commits', {
+    message, tree: tree.sha, parents: [main], author: who, committer: who
+  });
+  if (!commit.sha) { console.error('创建远程提交失败: ' + JSON.stringify(commit).slice(0, 400)); process.exit(1); }
+  api('PATCH', '/git/refs/heads/main', { sha: commit.sha, force: false });
+  publishSha = commit.sha;
+  log(`  远程 main → ${commit.sha.slice(0, 7)}（仅同步 ${SYNC_FILES.length} 个文本文件）`);
+}
+
+const ref = api('POST', '/git/refs', { ref: tagRef, sha: publishSha });
+if (!ref.ref) { console.error('创建远程标签失败: ' + JSON.stringify(ref).slice(0, 400)); process.exit(1); }
+if (!git('tag', '-l', `v${next}`)) git('tag', `v${next}`);
+log(`\n已创建远程标签 v${next} → ${publishSha.slice(0, 7)}，CI 将构建三平台安装包并同步到 site/downloads/。`);
