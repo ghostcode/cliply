@@ -188,7 +188,7 @@ const plan = [
   `复制 Cliply-Setup-${next}.exe 到 site/downloads/`,
   `提交版本改动（不含 site/downloads 大文件与宣传页链接）`,
   NO_PUBLISH ? '（--no-publish）跳过打标签与推送' : `经 Git Data API 对齐 main 并创建远程标签 v${next}，由 CI 补齐三平台安装包`,
-  'CI 的 sync-assets 工作流在四包齐全后统一更新宣传页链接、大小并清理旧版'
+  'CI 的 sync-assets 工作流在四包齐全后统一更新宣传页链接、大小、latest.json 并清理旧版'
 ];
 plan.forEach((s, i) => log(`  ${i + 1}. ${s}`));
 if (DRY) { log('\n--dry-run：以上仅为计划，未改动任何文件。'); process.exit(0); }

@@ -648,7 +648,7 @@
 
     // 安装包随站点一同发布，HTML 里的 href 是构建期写入的兜底链接；
     // 运行时会读取 downloads/latest.json 把链接改写到最新版本（见 applyLatest）。
-    var LOCAL_SIZES = { exe: '75 MB', 'mac-arm': '92 MB', 'mac-x64': '96 MB', linux: '96 MB' };
+    var LOCAL_SIZES = { exe: '75 MB', 'mac-arm': '92 MB', 'mac-x64': '97 MB', linux: '96 MB' };
     dlItems.forEach(function (item) {
       var size = item.querySelector('.size');
       if (size) size.textContent = LOCAL_SIZES[item.dataset.asset] || '';
