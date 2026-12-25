@@ -3,6 +3,16 @@ import path from 'path'
 import log from 'electron-log'
 import Store from 'electron-store'
 
+// Windows 任务栏固定、跳转列表与通知依赖 AppUserModelID。
+// NSIS 安装程序会用 build.appId 给桌面/开始菜单快捷方式写入同一个 AUMID
+// （模板里的 WinShell::SetLnkAUMI），应用进程必须显式声明相同的值，
+// 否则固定到任务栏后 Windows 无法把窗口关联到快捷方式，图标会丢失。
+// 必须与 package.json 的 build.appId 保持一致。
+const APP_USER_MODEL_ID = 'com.clipboard.manager'
+if (process.platform === 'win32') {
+  app.setAppUserModelId(APP_USER_MODEL_ID)
+}
+
 // 配置日志
 log.transports.file.level = 'info'
 log.info('应用启动中...')
@@ -76,9 +86,11 @@ function toggleWindow() {
 }
 
 function createWindow() {
+  // Windows 上窗口/任务栏图标用 ICO 效果最好（Electron 官方推荐），
+  // 与 win.icon 使用同一份 4 尺寸基准图标
   const winIconPath = VITE_DEV_SERVER_URL
-    ? path.join(__dirname, '../public/clipboard_flat_256.png')
-    : path.join(__dirname, '../dist/clipboard_flat_256.png')
+    ? path.join(__dirname, '../public/clipboard_flat_256.ico')
+    : path.join(__dirname, '../dist/clipboard_flat_256.ico')
 
   mainWindow = new BrowserWindow({
     width: 400,
@@ -147,6 +159,9 @@ function createTray() {
   if (trayIcon.isEmpty()) {
     log.warn('托盘图标加载失败，路径:', iconPath)
     trayIcon = nativeImage.createEmpty()
+  } else {
+    // 源图 200x200，Windows 托盘需要 16x16；显式缩放避免系统插值发虚
+    trayIcon = trayIcon.resize({ width: 16, height: 16 })
   }
 
   tray = new Tray(trayIcon)
