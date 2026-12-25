@@ -1,6 +1,6 @@
 {
   "name": "clipboard-manager",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Cliply - Clip simply. Paste instantly.",
   "main": "dist-electron/main.js",
   "scripts": {
