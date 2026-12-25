@@ -75,11 +75,15 @@ npm run build
 
 | 文件 | 用途 | 尺寸 |
 |---|---|---|
-| `icon.ico` / `installerIcon.ico` / `uninstallerIcon.ico` | 应用、安装程序、卸载程序图标 | 16–256px 多尺寸 ICO |
+| `icon.ico` / `installerIcon.ico` / `uninstallerIcon.ico` | 应用、安装程序、卸载程序图标 | 16/32/48/256 四尺寸 ICO |
 | `installerSidebar.bmp` / `uninstallerSidebar.bmp` | 欢迎页、完成页左侧大图 | 164×314 |
 | `installerHeader.bmp` | 向导页右上角图 | 150×57 |
 
-NSIS 位图必须是 24bpp BMP（白底 + 基准图标 + 橙色装饰线），ICO 为 32bpp BMP-DIB 格式；修改基准图标后需重新生成这些资源。`public/clipboard_flat_1024.png` 是基准图标放大版，供 macOS 打包使用（mac 要求图标 ≥512×512）。
+NSIS 位图必须是 24bpp BMP（白底 + 基准图标 + 橙色装饰线）；修改基准图标后需重新生成这些资源。`public/clipboard_flat_1024.png` 是基准图标放大版，供 macOS 打包使用（mac 要求图标 ≥512×512）。
+
+**图标格式约束**：三个 ICO 必须与 `public/clipboard_flat_256.ico` 完全相同（16/32/48/256 四尺寸、32bpp BMP-DIB、`biSizeImage=0`）。不要塞入 24/64/128 等额外尺寸——实测含 7 个尺寸的 ICO 经 rcedit / makensis 写入后 `RT_GROUP_ICON` 与 `RT_ICON` 不匹配，Windows 会退回显示默认的蓝白窗口图标。`electron/main.ts` 的窗口图标也使用这份 ICO（打包进 `dist/`）。
+
+**任务栏固定**：NSIS 会用 `build.appId` 给快捷方式写入 AppUserModelID，`electron/main.ts` 顶部的 `APP_USER_MODEL_ID` 常量必须与之保持一致（当前均为 `com.clipboard.manager`），否则固定到任务栏后图标会丢失。
 
 ## 发布
 
