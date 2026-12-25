@@ -15,6 +15,21 @@
 
 Cliply 常驻系统托盘，自动记录文本与图片历史，支持搜索、代码高亮、置顶、全键盘操作与中英双语界面；数据只存本地。
 
+## 界面预览
+
+<p align="center">
+  <img src="screenshots/main-light.png" alt="Cliply 主界面（浅色主题）" width="360" />
+  <img src="screenshots/main-dark.png" alt="Cliply 主界面（暗黑主题）" width="360" />
+</p>
+
+<p align="center">主界面：剪贴板历史、代码语法高亮、置顶、图片预览与即时搜索（左：浅色，右：暗黑）。</p>
+
+<p align="center">
+  <img src="screenshots/settings.png" alt="Cliply 设置页" width="360" />
+</p>
+
+<p align="center">设置页：全局快捷键、关闭行为、窗口置顶、开机启动、语言与主题外观。</p>
+
 ## 功能特性
 
 - 📋 **自动监听** - 自动记录系统剪贴板内容
@@ -156,6 +171,7 @@ cliply/
 ├── .github/workflows/  # 打 tag 自动打包、发布 Release、同步安装包到站点
 ├── scripts/            # release.mjs（版本判定与发布）、site-links.mjs（下载链接与 latest.json 同步）
 ├── installer/          # NSIS 安装向导品牌图标资源（buildResources）
+├── screenshots/        # README 界面截图
 ├── public/             # 静态资源
 ├── package.json        # 项目配置
 ├── SPEC.md            # 规格文档
